@@ -3,8 +3,7 @@
 </template>
 
 <script>
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
+import { getDatabase, ref } from 'firebase/database';
 export default {
   data() {
     return {
@@ -16,7 +15,7 @@ export default {
   },
   methods: {
     async getQuotes() {
-      await this.$rtdbBind('quotes', firebase.database().ref('quotes'));
+      await this.$rtdbBind('quotes', ref(getDatabase(), 'quotes'));
       localStorage.setItem(
         'quotes',
         JSON.stringify(this.quotes.map((quote) => quote.text))

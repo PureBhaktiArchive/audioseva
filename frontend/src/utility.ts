@@ -3,7 +3,10 @@ import _ from 'lodash';
 import moment from 'moment';
 
 export const getProjectDomain = () => {
-  return window.location.host.split('.').slice(1).join('.');
+  return (
+    import.meta.env.VUE_APP_PROJECT_DOMAIN ||
+    window.location.hostname.split('.').slice(1).join('.')
+  );
 };
 
 export function getDayDifference(date: number) {

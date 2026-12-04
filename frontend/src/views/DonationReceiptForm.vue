@@ -1,7 +1,7 @@
 <template>
   <v-container>
     <div class="px-1 pb-3">
-      <h2>{{ $title }}</h2>
+      <h2>{{ pageTitle }}</h2>
     </div>
     <v-form ref="form" @submit.prevent="submitForm">
       <v-row>
@@ -159,8 +159,13 @@
 
 <script lang="ts">
 import { Component, Vue, toNative } from 'vue-facing-decorator';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
+import {
+  getDatabase,
+  push,
+  ref,
+  serverTimestamp,
+  set,
+} from 'firebase/database';
 
 @Component({
   name: 'DonationReceiptForm',
@@ -206,7 +211,7 @@ class DonationForm extends Vue {
         ...this.form.donor,
         phoneNumber: this.phoneNumber,
       },
-      timestamp: firebase.database.ServerValue.TIMESTAMP,
+      timestamp: serverTimestamp(),
       token: this.$route.params.token,
     };
   }
@@ -251,14 +256,9 @@ class DonationForm extends Vue {
     const data = this.getSubmissionData();
     if ((this.$refs.form as any).validate()) {
       this.isSubmitting = true;
-      await firebase
-        .database()
-        .ref('/donations/cash')
-        .push()
-        .set(data)
-        .catch(() => {
-          this.submissionStatus = 'error';
-        });
+      await set(push(ref(getDatabase(), '/donations/cash')), data).catch(() => {
+        this.submissionStatus = 'error';
+      });
       if (!this.submissionStatus) this.submissionStatus = 'success';
       this.clearForm();
     }

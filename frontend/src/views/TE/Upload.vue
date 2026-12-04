@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h2>{{ $title }}</h2>
+    <h2>{{ pageTitle }}</h2>
     <div>
       <label
         class="upload-dropzone"
@@ -50,7 +50,10 @@
       </div>
       <v-divider v-if="files.size"></v-divider>
       <v-list v-if="files.size" lines="two">
-        <template v-for="[file, status] in getFiles()" :key="file.upload.uuid">
+        <template
+          v-for="[file, status] in getFiles()"
+          :key="`${file.name}-${file.lastModified}-${file.size}`"
+        >
           <v-list-item :title="file.name">
             <template #subtitle>
               <span v-if="status.error" class="text-error">
@@ -101,19 +104,28 @@ import * as Spark from 'spark-md5';
 import _ from 'lodash';
 import moment from 'moment';
 import Promise from 'bluebird';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
-import 'firebase/compat/storage';
+import { type User } from 'firebase/auth';
+import { get, getDatabase, ref } from 'firebase/database';
+import {
+  getMetadata,
+  ref as storageRef,
+  uploadBytesResumable,
+  type FirebaseStorage,
+  type UploadTask,
+} from 'firebase/storage';
 import Pqueue from 'p-queue';
 import BaseTaskMixin from '@/components/TE/BaseTaskMixin';
-
+import { getFirebaseStorage } from '@/firebase';
 import { getTaskId, getProjectDomain } from '@/utility';
 
 Promise.config({ cancellation: true });
 
+const PQueueConstructor =
+  (Pqueue as unknown as { default?: typeof Pqueue }).default ?? Pqueue;
+
 interface IFileStatus {
   progress?: number;
-  uploadTask?: any; // upload ref from firebase
+  uploadTask?: UploadTask;
   error?: string;
   uploadStartedAt?: Date;
   uploadRemainingTime?: number;
@@ -136,12 +148,14 @@ interface IFileStatus {
 })
 class Upload extends mixins(BaseTaskMixin) {
   user: any = null;
-  currentUser!: firebase.User;
+  currentUser!: User;
   files: Map<File, IFileStatus> = new Map();
   totalUploadCount: number = 0;
   completedCount = 0;
-  uploadsBucket = firebase.app().storage(`te.uploads.${getProjectDomain()}`);
-  pQueue = new Pqueue({ concurrency: 3 });
+  uploadsBucket: FirebaseStorage = getFirebaseStorage(
+    `te.uploads.${getProjectDomain()}`
+  );
+  pQueue = new PQueueConstructor({ concurrency: 3 });
   maxRetryAttempts = 5;
 
   isDragging = false;
@@ -248,11 +262,9 @@ class Upload extends mixins(BaseTaskMixin) {
         `File type must be ${taskId.startsWith('DIGI') ? 'MP3' : 'FLAC'}`
       );
 
-    const taskSnapshot = await firebase
-      .database()
-      .ref(`/TE/tasks/${taskId}`)
-      .once('value')
-      .catch(() => 'error');
+    const taskSnapshot = await get(
+      ref(getDatabase(), `/TE/tasks/${taskId}`)
+    ).catch(() => 'error');
     if (typeof taskSnapshot === 'string') {
       throw new Error(
         `The task ${taskId} does not exist or is not assigned to you.`
@@ -284,8 +296,8 @@ class Upload extends mixins(BaseTaskMixin) {
       const version = versions[i];
       // The version may be fake (without `uploadPath`)
       if (!version.uploadPath) continue;
-      const ref = this.uploadsBucket.ref().child(version.uploadPath);
-      const metadata = await ref.getMetadata().catch((_e) => 'error');
+      const fileReference = storageRef(this.uploadsBucket, version.uploadPath);
+      const metadata = await getMetadata(fileReference).catch((_e) => 'error');
       if (metadata === 'error') continue;
       if (fileHash === metadata.md5Hash) {
         throw new Error(
@@ -359,7 +371,10 @@ class Upload extends mixins(BaseTaskMixin) {
       if (!status.retrying) {
         this.totalUploadCount += 1;
       }
-      const uploadTask = this.uploadsBucket.ref().child(path).put(file);
+      const uploadTask = uploadBytesResumable(
+        storageRef(this.uploadsBucket, path),
+        file
+      );
       this.updateFileFields(file, {
         state: 'uploading',
         uploadTask: uploadTask,

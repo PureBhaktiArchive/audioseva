@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url';
 import vue from '@vitejs/plugin-vue';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import vuetify from 'vite-plugin-vuetify';
 
 export default defineConfig({
@@ -14,8 +14,8 @@ export default defineConfig({
   test: {
     css: false,
     environment: 'jsdom',
+    exclude: [...configDefaults.exclude, 'tests/e2e/**'],
     globals: true,
-    setupFiles: ['./tests/unit/setupTests.ts'],
     server: {
       deps: {
         inline: ['vuetify'],

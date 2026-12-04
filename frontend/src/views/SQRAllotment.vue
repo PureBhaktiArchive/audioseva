@@ -1,7 +1,7 @@
 /* * sri sri guru gauranga jayatah */
 <template>
   <div>
-    <h1>{{ $title }}</h1>
+    <h1>{{ pageTitle }}</h1>
     <v-form v-if="submissionStatus != 'complete'" @submit.stop.prevent>
       <assignee-selector
         v-model="allotment.assignee"
@@ -131,8 +131,7 @@
 </template>
 
 <script>
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/functions';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import * as _ from 'lodash';
 
 import { initialAllotment, initialAllotmentFilter } from '../utility';
@@ -173,10 +172,10 @@ export default {
         this.allotment.files = [];
         if (this.filter.list == null) return;
 
-        const result = await firebase
-          .functions()
-          .httpsCallable('SQR-getSpareFiles')(this.filter)
-          .catch(this.addErrorMessage('getSpareFiles'));
+        const result = await httpsCallable(
+          getFunctions(),
+          'SQR-getSpareFiles'
+        )(this.filter).catch(this.addErrorMessage('getSpareFiles'));
         if (!result) return;
         this.files = result.data;
       }, 1000),
@@ -184,11 +183,12 @@ export default {
   },
   mounted: function () {
     // Getting assignees
-    firebase
-      .functions()
-      .httpsCallable('User-getAssignees')({
-        phase: 'SQR',
-      })
+    httpsCallable(
+      getFunctions(),
+      'User-getAssignees'
+    )({
+      phase: 'SQR',
+    })
       .then((result) => {
         this.assignees = result.data;
         if (this.$route.query.emailAddress) {
@@ -201,9 +201,7 @@ export default {
       .catch(this.addErrorMessage('getAssignees'));
 
     // Getting lists
-    firebase
-      .functions()
-      .httpsCallable('SQR-getLists')()
+    httpsCallable(getFunctions(), 'SQR-getLists')()
       .then((result) => {
         this.lists = result.data;
       })
@@ -219,7 +217,10 @@ export default {
         ...allotment
       } = this.allotment;
       try {
-        await firebase.functions().httpsCallable('SQR-processAllotment')({
+        await httpsCallable(
+          getFunctions(),
+          'SQR-processAllotment'
+        )({
           ...allotment,
           assignee: { emailAddress, name },
         });
