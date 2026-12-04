@@ -7,36 +7,38 @@
     }"
     :close-on-content-click="false"
   >
-    <div slot="activator">
-      <v-chip
-        small
-        v-for="(role, index) in Object.keys(itemRoles)"
-        :key="`${index}-${role}-chip`"
-        >{{ getRoleDisplayValue(role) }}</v-chip
-      >
-    </div>
-    <v-list v-for="(role, index) in roles" :key="index">
-      <v-list-item>
-        <v-list-item-action>
+    <template #activator="{ props }">
+      <div v-bind="props">
+        <v-chip
+          v-for="(role, index) in Object.keys(itemRoles)"
+          :key="`${index}-${role}-chip`"
+          size="small"
+          >{{ getRoleDisplayValue(role) }}</v-chip
+        >
+      </div>
+    </template>
+    <v-list>
+      <v-list-item v-for="(role, index) in roles" :key="index">
+        <template #prepend>
           <v-switch
-            @change="handleChange($event, role)"
             :label="getRoleDisplayValue(role)"
-            :input-value="itemRoles[role]"
-          ></v-switch>
-        </v-list-item-action>
+            :model-value="itemRoles[role]"
+            @update:model-value="handleChange($event, role)"
+          />
+        </template>
       </v-list-item>
     </v-list>
   </v-menu>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 
 @Component({
   name: 'InlineRolesEdit',
 })
-export default class InlineRolesEdit extends Vue {
+class InlineRolesEdit extends Vue {
   @Prop() item!: any;
   @Prop() roles!: string[];
   @Prop() value!: any;
@@ -69,6 +71,7 @@ export default class InlineRolesEdit extends Vue {
     return _.upperFirst(role);
   }
 }
+export default toNative(InlineRolesEdit);
 </script>
 
 <style scoped>

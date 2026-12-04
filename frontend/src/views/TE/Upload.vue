@@ -2,20 +2,25 @@
   <div>
     <h2>{{ $title }}</h2>
     <div>
-      <vue-dropzone
-        ref="myDropzone"
-        id="dropzone"
-        :options="dropzoneOptions"
-        @vdropzone-files-added="filesAdded"
-        :useCustomSlot="true"
+      <label
+        class="upload-dropzone"
+        :class="{ 'upload-dropzone--active': isDragging }"
+        @dragover.prevent="isDragging = true"
+        @dragleave.prevent="isDragging = false"
+        @drop.prevent="handleDrop"
       >
-        <div>
-          <p>
-            Drop files here to upload or click here to pick the files from your
-            computer.
-          </p>
-        </div>
-      </vue-dropzone>
+        <input
+          class="upload-dropzone__input"
+          type="file"
+          accept=".mp3,.flac,audio/mpeg,audio/flac"
+          multiple
+          @change="handleFilesSelected"
+        />
+        <span>
+          Drop files here to upload or click here to pick the files from your
+          computer.
+        </span>
+      </label>
     </div>
     <div>
       <div
@@ -38,57 +43,51 @@
           <v-btn v-if="completedCount" @click="clearCompletedFiles">
             Clear completed
           </v-btn>
-          <v-btn class="ml-2" v-if="totalUploadCount" @click="cancelAllFiles"
+          <v-btn v-if="totalUploadCount" class="ml-2" @click="cancelAllFiles"
             >Cancel all</v-btn
           >
         </div>
       </div>
       <v-divider v-if="files.size"></v-divider>
-      <v-list two-line v-if="files.size">
-        <template v-for="[file, status] in getFiles()">
-          <v-list-item :key="file.upload.uuid">
-            <v-list-item-content>
-              <v-list-item-subtitle
-                :style="{ color: 'red' }"
-                v-if="status.error"
-              >
+      <v-list v-if="files.size" lines="two">
+        <template v-for="[file, status] in getFiles()" :key="file.upload.uuid">
+          <v-list-item :title="file.name">
+            <template #subtitle>
+              <span v-if="status.error" class="text-error">
                 {{ status.error }}
-              </v-list-item-subtitle>
-              <v-list-item-subtitle v-else-if="status.retrying">
-                Retrying upload
-              </v-list-item-subtitle>
-              <v-list-item-subtitle v-else-if="status.state === 'queued'">
-                Queued
-              </v-list-item-subtitle>
-              <v-list-item-title>{{ file.name }}</v-list-item-title>
-            </v-list-item-content>
+              </span>
+              <span v-else-if="status.retrying"> Retrying upload </span>
+              <span v-else-if="status.state === 'queued'"> Queued </span>
+            </template>
 
-            <v-list-item-action :style="{ flexDirection: 'row' }">
+            <template #append>
               <v-btn v-if="status.error" @click="deleteFile(file)">
                 remove
               </v-btn>
               <div v-else>
                 <v-progress-circular
                   v-if="status.state === 'uploading'"
-                  :value="status.progress"
+                  :model-value="status.progress"
                   color="green"
                   :style="{ marginRight: '16px' }"
-                ></v-progress-circular>
+                />
                 <v-btn
-                  @click="cancelFile(status, file)"
                   v-if="
                     status.state === 'uploading' || status.state === 'queued'
                   "
+                  @click="cancelFile(status, file)"
                 >
                   Cancel
                 </v-btn>
-                <v-icon v-if="status.state === 'completed'" color="green">
-                  fa-check-circle
-                </v-icon>
+                <v-icon
+                  v-if="status.state === 'completed'"
+                  icon="fas fa-check-circle"
+                  color="green"
+                />
               </div>
-            </v-list-item-action>
+            </template>
           </v-list-item>
-          <v-divider :key="`divider-${file.upload.uuid}`"></v-divider>
+          <v-divider></v-divider>
         </template>
       </v-list>
     </div>
@@ -96,17 +95,15 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator';
+import { Component, mixins, toNative } from 'vue-facing-decorator';
 import { mapState } from 'vuex';
 import * as Spark from 'spark-md5';
 import _ from 'lodash';
-import VueDropzone from 'vue2-dropzone';
-import 'vue2-dropzone/dist/vue2Dropzone.min.css';
 import moment from 'moment';
 import Promise from 'bluebird';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/storage';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
+import 'firebase/compat/storage';
 import Pqueue from 'p-queue';
 import BaseTaskMixin from '@/components/TE/BaseTaskMixin';
 
@@ -130,23 +127,14 @@ interface IFileStatus {
   retryAttempts?: number;
 }
 
-const sortOrder = {
-  uploading: 0,
-  queued: 1,
-  completed: 2,
-};
-
 @Component({
   name: 'Upload',
-  components: {
-    VueDropzone,
-  },
   computed: {
     ...mapState('user', ['currentUser']),
   },
   title: 'Track Editing Upload',
 })
-export default class Upload extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
+class Upload extends mixins(BaseTaskMixin) {
   user: any = null;
   currentUser!: firebase.User;
   files: Map<File, IFileStatus> = new Map();
@@ -156,17 +144,7 @@ export default class Upload extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
   pQueue = new Pqueue({ concurrency: 3 });
   maxRetryAttempts = 5;
 
-  $refs!: {
-    myDropzone: any;
-  };
-
-  dropzoneOptions = {
-    previewTemplate: this.template(),
-    url: 'localhost',
-    autoProcessQueue: false,
-    acceptedFiles: '.mp3,.flac',
-    uploadMultiple: true,
-  };
+  isDragging = false;
 
   getFile(file: File): IFileStatus {
     return this.files.get(file) || {};
@@ -307,7 +285,7 @@ export default class Upload extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
       // The version may be fake (without `uploadPath`)
       if (!version.uploadPath) continue;
       const ref = this.uploadsBucket.ref().child(version.uploadPath);
-      const metadata = await ref.getMetadata().catch((e) => 'error');
+      const metadata = await ref.getMetadata().catch((_e) => 'error');
       if (metadata === 'error') continue;
       if (fileHash === metadata.md5Hash) {
         throw new Error(
@@ -320,9 +298,6 @@ export default class Upload extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
   }
 
   filesAdded(selectedFiles: File[] | FileList) {
-    // when a file is selected by clicking the box "selectedFiles" is an object
-    // when files are dropped selectedFiles is an array
-    setTimeout(() => this.$refs.myDropzone.removeAllFiles(), 100);
     const timestamp = new Date().valueOf();
     let files = Array.isArray(selectedFiles)
       ? [...selectedFiles]
@@ -334,6 +309,19 @@ export default class Upload extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
       this.validateFile(file)
         .then(() => this.handleFile(file, timestamp))
         .catch((e) => this.emitFileError(file, e.message));
+    }
+  }
+
+  handleFilesSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files?.length) this.filesAdded(input.files);
+    input.value = '';
+  }
+
+  handleDrop(event: DragEvent) {
+    this.isDragging = false;
+    if (event.dataTransfer?.files.length) {
+      this.filesAdded(event.dataTransfer.files);
     }
   }
 
@@ -439,28 +427,33 @@ export default class Upload extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
       );
     });
   }
-
-  template() {
-    return `<div class="dz-preview dz-file-preview fileWrapper">
-                <div class="dz-image">
-                    <div data-dz-thumbnail-bg></div>
-                </div>
-                <div class="dz-details">
-                    <div class="dz-size"><span data-dz-size></span></div>
-                    <div class="dz-filename"><span data-dz-name></span></div>
-                </div>
-                <div class="dz-progress"><span class="dz-upload" data-dz-uploadprogress></span></div>
-                <div class="dz-error-message"><span data-dz-errormessage></span></div>
-                <div class="dz-success-mark"><i class="fa fa-check"></i></div>
-                <div class="dz-error-mark"><i class="fa fa-close"></i></div>
-            </div>
-        `;
-  }
 }
+export default toNative(Upload);
 </script>
 
 <style scoped>
->>> .dropzone .fileWrapper {
-  display: none;
+.upload-dropzone {
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #9e9e9e;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 24px;
+  text-align: center;
+}
+
+.upload-dropzone--active {
+  border-color: #1976d2;
+  background: #e3f2fd;
+}
+
+.upload-dropzone__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 </style>

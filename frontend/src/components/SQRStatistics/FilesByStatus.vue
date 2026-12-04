@@ -1,16 +1,16 @@
 <template>
   <div>
     <data-table
-      :missingFileCb="missingValueCb"
+      :missing-file-cb="missingValueCb"
       :items="items"
       :headers="headers"
-      :datatableProps="{ loading: isLoading }"
+      :datatable-props="{ loading: isLoading }"
     >
-      <template slot="table-footer">
+      <template #table-footer>
         <td
-          :style="{ borderTop: 'double', backgroundColor: 'lightgray' }"
           v-for="(value, key, index) in headers"
           :key="index"
+          :style="{ borderTop: 'double', backgroundColor: 'lightgray' }"
         >
           {{ getFooterData(value) }}
         </td>
@@ -20,14 +20,14 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import DataTable from '../DataTable.vue';
 
 @Component({
   name: 'FilesByStatus',
   components: { DataTable },
 })
-export default class FilesByStatus extends Vue {
+class FilesByStatus extends Vue {
   headers = [
     { text: 'List', value: 'list' },
     { text: 'WIP', value: 'WIP' },
@@ -49,6 +49,7 @@ export default class FilesByStatus extends Vue {
     return this.countByStatus[value] || 0;
   }
 }
+export default toNative(FilesByStatus);
 </script>
 
 <style scoped></style>

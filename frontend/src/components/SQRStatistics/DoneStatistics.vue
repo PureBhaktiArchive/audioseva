@@ -2,7 +2,7 @@
   <div>
     <span class=".font-weight-medium">Done statistics:</span>
     <data-table
-      :datatableProps="{ hideHeaders: true }"
+      :datatable-props="{ hideHeaders: true }"
       :items="statistics"
       :headers="headers"
     ></data-table>
@@ -10,7 +10,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import DataTable from '../DataTable.vue';
 import { mergeDoneStatistics } from '@/utility';
 
@@ -18,7 +18,7 @@ import { mergeDoneStatistics } from '@/utility';
   name: 'DoneStatistics',
   components: { DataTable },
 })
-export default class DoneStatistics extends Vue {
+class DoneStatistics extends Vue {
   @Prop() doneStatistics!: { [key: string]: number };
 
   get statsArray() {
@@ -38,6 +38,7 @@ export default class DoneStatistics extends Vue {
     return `Done ${date === 'today' ? 'today' : `on ${date}`}`;
   }
 }
+export default toNative(DoneStatistics);
 </script>
 
 <style scoped></style>

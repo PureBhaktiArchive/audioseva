@@ -1,5 +1,5 @@
-import firebase from 'firebase/app';
-import { Component, Vue } from 'vue-property-decorator';
+import firebase from 'firebase/compat/app';
+import { Component, Vue } from 'vue-facing-decorator';
 
 @Component
 export default class FirebaseShallowQuery extends Vue {

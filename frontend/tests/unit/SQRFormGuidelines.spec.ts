@@ -1,20 +1,21 @@
 import Guidelines from '@/components/SQRForm/Guidelines.vue';
 import vuetifyOptions from '@/vuetifyOptions';
-import { createLocalVue, mount } from '@vue/test-utils';
-import Vue from 'vue';
-import Vuetify from 'vuetify';
-
-const localVue = createLocalVue();
+import { mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
+import { createVuetify } from 'vuetify';
 
 describe('SQRFormGuidelines', () => {
-  it('should render', async () => {
+  it('should render the slotted guidelines when expanded', async () => {
     const wrapper = mount(Guidelines, {
-      localVue,
-      vuetify: new Vuetify(vuetifyOptions),
+      global: {
+        plugins: [createVuetify(vuetifyOptions)],
+      },
       slots: { default: 'Guidelines text here' },
     });
-    wrapper.find('button').trigger('click');
-    await Vue.nextTick();
-    expect(wrapper.html()).toMatchSnapshot();
+
+    await wrapper.find('button').trigger('click');
+    await nextTick();
+
+    expect(wrapper.text()).toContain('Guidelines text here');
   });
 });

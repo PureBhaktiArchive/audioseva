@@ -15,32 +15,30 @@
           <v-row no-gutters>
             <v-col cols="12" class="pa-0">
               <v-text-field
-                outlined
-                @click:prepend-inner="menu = !menu"
-                prepend-inner-icon="$vuetify.icons.event"
                 v-model="form.date"
+                variant="outlined"
+                :prepend-inner-icon="$icons.event"
                 label="Date"
+                @click:prepend-inner="menu = !menu"
               />
             </v-col>
             <v-col cols="7" class="pa-0">
               <v-menu
-                :style="{ height: '100%', width: '100%' }"
                 ref="menu"
                 v-model="menu"
+                :style="{ height: '100%', width: '100%' }"
                 :close-on-content-click="false"
-                :return-value.sync="date"
               >
-                <v-date-picker v-model="form.date" no-title scrollable>
-                  <v-spacer></v-spacer>
-                  <v-btn text color="primary" @click="menu = false"
-                    >Cancel</v-btn
-                  >
-                  <v-btn
-                    text
-                    color="primary"
-                    @click="$refs.menu.save(form.date)"
-                    >OK</v-btn
-                  >
+                <v-date-picker v-model="form.date" hide-header>
+                  <template #actions>
+                    <v-spacer />
+                    <v-btn variant="text" color="primary" @click="menu = false">
+                      Cancel
+                    </v-btn>
+                    <v-btn variant="text" color="primary" @click="menu = false">
+                      OK
+                    </v-btn>
+                  </template>
                 </v-date-picker>
               </v-menu>
             </v-col>
@@ -53,20 +51,20 @@
           <v-row no-gutters>
             <v-col cols="4" sm="4" md="3" lg="2" class="py-1">
               <v-combobox
-                class="currency"
-                outlined
-                label="Currency"
                 v-model="form.sum.currency"
+                class="currency"
+                variant="outlined"
+                label="Currency"
                 :items="currencies"
               />
             </v-col>
             <v-col cols="8" sm="8" md="9" lg="10" class="py-1 pr-1">
               <v-text-field
+                v-model="form.sum.amount"
                 class="amount"
                 :rules="amountRules"
-                outlined
+                variant="outlined"
                 label="Amount"
-                v-model="form.sum.amount"
               />
             </v-col>
           </v-row>
@@ -78,19 +76,19 @@
             <!-- Name -->
             <v-col cols="12" sm="5" lg="6" class="py-0 pr-lg-1">
               <v-text-field
-                :rules="rules"
-                outlined
-                label="Name"
                 v-model="form.donor.name"
+                :rules="rules"
+                variant="outlined"
+                label="Name"
               />
             </v-col>
             <!-- Email -->
             <v-col cols="12" sm="7" lg="6" class="py-0 pl-lg-2 pr-lg-2">
               <v-text-field
-                :rules="emailRules"
-                outlined
-                label="Email Address"
                 v-model="form.donor.emailAddress"
+                :rules="emailRules"
+                variant="outlined"
+                label="Email Address"
               />
             </v-col>
           </v-row>
@@ -101,18 +99,18 @@
           <v-row no-gutters>
             <v-col cols="5" sm="4" md="3" lg="4" class="pr-sm-0 py-0">
               <v-text-field
-                class="currency country-code"
-                outlined
-                label="Country code"
                 v-model="phoneData.countryCode"
+                class="currency country-code"
+                variant="outlined"
+                label="Country code"
               />
             </v-col>
             <v-col cols="7" sm="8" md="9" lg="8" class="pl-0 py-0">
               <v-text-field
-                class="amount"
-                outlined
-                label="Phone number"
                 v-model="phoneData.phoneNumber"
+                class="amount"
+                variant="outlined"
+                label="Phone number"
               />
             </v-col>
           </v-row>
@@ -122,16 +120,20 @@
         <!-- Collected by -->
         <v-col cols="12" class="pa-0">
           <v-text-field
-            :rules="rules"
-            outlined
-            label="Collected By"
             v-model="form.collectedBy"
+            :rules="rules"
+            variant="outlined"
+            label="Collected By"
           />
         </v-col>
 
         <!-- Comment -->
         <v-col cols="12" class="pa-0">
-          <v-textarea outlined label="Comment" v-model="form.comment" />
+          <v-textarea
+            v-model="form.comment"
+            variant="outlined"
+            label="Comment"
+          />
         </v-col>
 
         <v-btn
@@ -156,16 +158,15 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
-import firebase from 'firebase/app';
-import 'firebase/database';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
 
 @Component({
   name: 'DonationReceiptForm',
   title: 'Donation Receipt Form',
 })
-export default class DonationForm extends Vue {
-  date = new Date().toISOString().substr(0, 10);
+class DonationForm extends Vue {
   currencies = ['INR', 'USD', 'EUR', 'RUB', 'AUD', 'YEN', 'BRL'];
   menu = false;
   amountRules = [(v: string) => (v && !!v.match(/^\d*$/)) || 'Numbers only'];
@@ -264,6 +265,7 @@ export default class DonationForm extends Vue {
     this.isSubmitting = false;
   }
 }
+export default toNative(DonationForm);
 </script>
 
 <style scoped>
@@ -275,36 +277,36 @@ export default class DonationForm extends Vue {
   font-size: 12px;
 }
 
->>> .field .field-input {
+:deep(.field .field-input) {
   border: 2px solid rgba(0, 0, 0, 0.54);
   min-height: 60px;
 }
 
->>> .phone-error .field .field-input {
+:deep(.phone-error .field .field-input) {
   border: 2px solid #ff5252;
 }
 
->>> .v-input__slot {
+:deep(.v-input__slot) {
   min-height: 60px !important;
 }
 
->>> .country-code .v-label {
+:deep(.country-code .v-label) {
   max-width: 100%;
 }
 
->>> .amount .v-input__slot {
+:deep(.amount .v-input__slot) {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
 
->>> .currency .v-input__slot {
+:deep(.currency .v-input__slot) {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
   border-right: none;
 }
 
 @media screen and (max-width: 371px) {
-  >>> .country-code .v-label {
+  :deep(.country-code .v-label) {
     font-size: 14px;
   }
 }

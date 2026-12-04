@@ -1,16 +1,25 @@
-import Vue from 'vue';
-import Vuetify from 'vuetify';
+import { vi } from 'vitest';
 
-jest.mock('firebase/app', () => ({
-  auth: jest.fn(() => ({
-    currentUser: {
-      getIdTokenResult: async () => {
-        return {
-          claims: {},
-        };
-      },
-    },
-  })),
+vi.mock('firebase/compat/app', () => ({
+  default: {
+    app: vi.fn(() => ({
+      options: { databaseURL: 'https://example.test' },
+      storage: vi.fn(() => ({ ref: vi.fn() })),
+    })),
+    auth: vi.fn(() => ({
+      signOut: vi.fn(),
+    })),
+    database: vi.fn(() => ({
+      ref: vi.fn(() => ({
+        off: vi.fn(),
+        on: vi.fn(),
+        once: vi.fn(async () => ({ val: () => null })),
+      })),
+    })),
+  },
 }));
 
-Vue.use(Vuetify);
+vi.mock('firebase/compat/auth', () => ({}));
+vi.mock('firebase/compat/database', () => ({}));
+vi.mock('firebase/compat/storage', () => ({}));
+vi.mock('firebase/compat/functions', () => ({}));

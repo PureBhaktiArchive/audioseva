@@ -1,40 +1,37 @@
 <template>
   <div>
-    <v-edit-dialog
-      :return-value.sync="textAreaValue"
-      lazy
-      large
-      @save="
-        $listeners.save(item, editPath, textAreaValue, {
-          itemPath: value,
-          newValue: textAreaValue,
-        })
-      "
-      @cancel="$listeners.cancel"
-      @open="open"
-    >
+    <span class="inline-text-edit__activator" @click="open">
       <slot>
-        <span :style="{ padding: '4px' }">{{ textArea }}</span>
+        <span>{{ textArea }}</span>
       </slot>
-      <v-textarea
-        v-if="isShowTextArea == true"
-        slot="input"
-        ref="editTextArea"
-        v-model="textAreaValue"
-        v-bind="textProps"
-      ></v-textarea>
-    </v-edit-dialog>
+    </span>
+    <v-dialog v-model="isEditing" max-width="600">
+      <v-card>
+        <v-card-text>
+          <v-textarea
+            ref="editTextArea"
+            v-model="textAreaValue"
+            v-bind="textProps"
+          />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="cancel">Cancel</v-btn>
+          <v-btn color="primary" @click="save">Save</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 
 @Component({
   name: 'InlineTextEdit',
 })
-export default class InlineTextEdit extends Vue {
+class InlineTextEdit extends Vue {
   @Prop({ default: () => ({}) })
   item!: any;
   @Prop() value!: any;
@@ -42,15 +39,13 @@ export default class InlineTextEdit extends Vue {
   @Prop({ default: () => ({}) })
   textAreaProps!: { [key: string]: any };
 
-  isShowTextArea: boolean = false;
+  isEditing = false;
   textAreaValue: any = '';
-
   defaultTextProps: any = { label: 'Edit here...', counter: true };
 
   get editPath() {
-    //Object that is use in making of firebase path URL to save data in database.
     const path: any = {};
-    path['itemPath'] = this.value ? this.value.split('.').join('/') : '';
+    path.itemPath = this.value ? this.value.split('.').join('/') : '';
     return path;
   }
 
@@ -59,19 +54,34 @@ export default class InlineTextEdit extends Vue {
   }
 
   open() {
-    // wait small amount of time so focus works
-    setTimeout(() => {
-      (this.$refs.editTextArea as any).focus();
-    }, 100);
-
     this.textAreaValue = _.get(this.item, this.value, '');
-    this.isShowTextArea = true;
+    this.isEditing = true;
+    setTimeout(() => (this.$refs.editTextArea as any)?.focus(), 100);
+  }
+
+  cancel() {
+    this.isEditing = false;
+    this.$emit('cancel');
+  }
+
+  save() {
+    this.isEditing = false;
+    this.$emit('save', this.item, this.editPath, this.textAreaValue, {
+      itemPath: this.value,
+      newValue: this.textAreaValue,
+    });
   }
 
   get textProps() {
     return { ...this.defaultTextProps, ...this.textAreaProps };
   }
 }
+
+export default toNative(InlineTextEdit);
 </script>
 
-<style scoped></style>
+<style scoped>
+.inline-text-edit__activator {
+  cursor: pointer;
+}
+</style>

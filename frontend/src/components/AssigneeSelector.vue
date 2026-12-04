@@ -2,47 +2,46 @@
   <v-autocomplete
     label="Select an assignee"
     clearable
-    dense
+    density="compact"
     persistent-hint
     v-bind="$attrs"
-    v-on="$listeners"
     :loading="loading"
   >
-    <template v-slot:selection="props">
-      <slot name="selection" v-bind="props">{{ props.item.name }}</slot>
+    <template #selection="{ item, props }">
+      <slot name="selection" v-bind="{ ...props, item: item.raw }">
+        {{ item.raw?.name ?? item.title }}
+      </slot>
     </template>
-    <template slot="item" slot-scope="{ item }">
-      <template v-if="typeof item !== 'object'">
-        <v-list-item-content v-text="item"></v-list-item-content>
-      </template>
-      <template v-else>
-        <v-list-item-content>
-          <v-list-item-title v-html="item.name"></v-list-item-title>
-          <v-list-item-subtitle
-            v-html="item.emailAddress"
-          ></v-list-item-subtitle>
-        </v-list-item-content>
-      </template>
+    <template #item="{ props, item }">
+      <v-list-item v-bind="props">
+        <v-list-item-title>
+          {{ typeof item.raw === 'object' ? item.raw.name : item.raw }}
+        </v-list-item-title>
+        <v-list-item-subtitle v-if="item.raw?.emailAddress">
+          {{ item.raw.emailAddress }}
+        </v-list-item-subtitle>
+      </v-list-item>
     </template>
-    <template v-slot:message>
+    <template #message>
       <slot name="message"></slot>
     </template>
-    <template v-slot:no-data>
-      <div class="pa-2" v-if="loading">Loading Assignees</div>
-      <div class="pa-2" v-else>No data available</div>
+    <template #no-data>
+      <div v-if="loading" class="pa-2">Loading Assignees</div>
+      <div v-else class="pa-2">No data available</div>
     </template>
   </v-autocomplete>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'AssigneeSelector',
 })
-export default class AssigneeSelector extends Vue {
+class AssigneeSelector extends Vue {
   @Prop({ default: false }) loading!: boolean;
 }
+export default toNative(AssigneeSelector);
 </script>
 
 <style scoped></style>

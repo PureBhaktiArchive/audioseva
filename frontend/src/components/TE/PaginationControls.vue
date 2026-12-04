@@ -5,10 +5,9 @@
       hide-details
       :style="{ width: '60px', flex: 'none' }"
       :items="[50, 100, 200]"
-      @change="handlePageSizeChange"
-      :value="value"
-    >
-    </v-select>
+      :model-value="modelValue"
+      @update:model-value="handlePageSizeChange"
+    />
     <v-btn
       class="mx-2 my-1"
       :disabled="pagination.page === 1"
@@ -25,26 +24,27 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'PaginationControls',
 })
-export default class PaginationControls extends Vue {
+class PaginationControls extends Vue {
   @Prop() pagination!: { [key: string]: any };
   @Prop() lastPageNumber!: number;
-  @Prop() value!: number;
+  @Prop() modelValue!: number;
 
   handlePageSizeChange(e: any) {
-    this.$emit('input', e);
+    this.$emit('update:modelValue', e);
   }
   handlePreviousPage(e: any) {
-    this.$emit('previousPage', e);
+    this.$emit('previous-page', e);
   }
   handleNextPage(e: any) {
-    this.$emit('nextPage', e);
+    this.$emit('next-page', e);
   }
 }
+export default toNative(PaginationControls);
 </script>
 
 <style scoped>

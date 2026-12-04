@@ -6,7 +6,7 @@ Monorepo with 7 independent sub-projects under one Firebase project. CI runs per
 
 | Path         | Tech                                                  | Entry                                      | Node       | Key command     |
 | ------------ | ----------------------------------------------------- | ------------------------------------------ | ---------- | --------------- |
-| `frontend/`  | Vue 2 + Vuetify 2 + Vue CLI 4 + webpack 4             | `src/main.ts`                              | 18         | `npm run serve` |
+| `frontend/`  | Vue 3.5 + Vuetify 4 + Vite 8                          | `src/main.ts`                              | 24.23.0    | `npm run serve` |
 | `functions/` | Firebase Functions + TypeScript (CommonJS)            | `src/index.ts` → globs `**/*.functions.js` | 20         | `npm run build` |
 | `TR/`        | Vue 3 + Vite + PrimeVue 4 + Tailwind                  | `src/main.js`                              | latest LTS | `npm run dev`   |
 | `cli/`       | TypeScript CLI (yargs, fluent-ffmpeg)                 | `src/index.ts`                             | >=16       | `npm run build` |
@@ -16,7 +16,7 @@ Monorepo with 7 independent sub-projects under one Firebase project. CI runs per
 
 ## Commands (run from each sub-project directory)
 
-**frontend:** `npm run serve` (dev), `npm run build` (prod), `npm test` (Jest 26), `npm run lint` (ESLint 6)
+**frontend:** `npm run serve` (Vite dev), `npm run build` (prod), `npm test` (Vitest 5), `npm run lint` (ESLint 10)
 
 **functions:** `npm run build` (tsc → `lib/`), `npm run build:watch`, `npm test` (Jest 29), `npm run lint`
 
@@ -29,7 +29,8 @@ Monorepo with 7 independent sub-projects under one Firebase project. CI runs per
 ## CI/CD (`.github/workflows/ci.yml`)
 
 PRs trigger per-project matrix (via `dorny/paths-filter`):
-`npm ci` → `npx prettier --check .` → `npm run lint -- --no-fix` → `npm run build` → `npm run test -- --ci`
+`npm ci` → `npx prettier --check .` → `npm run lint -- --no-fix` → `npm run build` → test.
+Jest projects receive `--ci`; the frontend uses Vitest and runs without that Jest-only flag.
 
 ## Production Deployment (`.github/workflows/deploy-production.yml`)
 
@@ -49,7 +50,9 @@ This triggers GitHub Actions (`deployment.yml`): builds `frontend`+`functions`+`
 - **Postbuild copies emails:** `npm run build` runs tsc then `cp -r emails lib/`. If you add/remove email templates, the copy still happens.
 - **TR dev needs HTTPS + auth proxy:** Vite dev server uses `localhost.pfx` (password `1`). Firebase auth is proxied through Vite; `authDomain` is patched at runtime in `firebase.js`.
 - **TR requires `VITE_FIREBASE_CONFIG`** env var (JSON string). See `TR/.env.development.local`.
-- **Frontend overrides are pinned** in `package.json`: webpack@4, css-loader@3, terser-webpack-plugin@2, react-dom@16. Do not bump without checking Vue CLI 4 compat.
+- **Frontend uses Vue 3.5, Vuetify 4, Vite 8, Firebase 13 and Node 24.23.0.** Vue 2 class components use `vue-facing-decorator`; SFC class components must be exported through `toNative`.
+- **Frontend Firebase bindings** use Firebase's `compat` entry points plus `src/plugins/firebaseBindings.ts` to retain Realtime Database subscriptions. `src/plugins/http.ts` replaces Vue Resource; `vuefire`, FirebaseUI, Vue Resource and Vue 2 Dropzone are no longer used.
+- **Frontend Storybook was removed** because it was unused and its Vue 2 integration could not run on the Vue 3 stack.
 - **All sub-projects pin exact versions** (`save-exact=true` in `.npmrc`). No `^` ranges.
 - **Functions local debug:** place `credentials.json.local` in repo root, run `firebase functions:config:get > .runtimeconfig.json` once in `functions/`.
 - **CR is plain HTML/JS** — no build step. Deployed as-is from `CR/` directory to Firebase Hosting.
@@ -71,17 +74,17 @@ This triggers GitHub Actions (`deployment.yml`): builds `frontend`+`functions`+`
 
 1. **Let Renovate handle minor/patch updates** — they auto-merge on green CI. No action required.
 2. **Check the Dashboard** (#515) for:
-   - *Pending Approval* — major version bumps needing manual review
-   - *Awaiting Schedule* — minor/patch bumps waiting for quarterly (can trigger early via checkbox)
-   - *Open* — existing PRs that may need CI diagnosis or merge
+   - _Pending Approval_ — major version bumps needing manual review
+   - _Awaiting Schedule_ — minor/patch bumps waiting for quarterly (can trigger early via checkbox)
+   - _Open_ — existing PRs that may need CI diagnosis or merge
 3. **For failed PRs** — common failure patterns:
    - Peer dependency conflicts → add `legacy-peer-deps=true` or npm overrides
    - Transitive `@types/*` regressions → pin the package explicitly
    - Breaking API changes in major bumps → code migration needed
 4. **Risk guide** (from audit in #515):
-   - *Low (auto-merge)*: patch/minor bumps, `@types/*`, prettier, ESLint minor, lodash
-   - *Medium (manual review)*: `uuid`, `glob`, `yargs`, `email-templates`, `multi-integer-range` majors — doable with small code tweaks
-   - *High (project-level effort)*: `vue` 2→3, `vuetify` 2→3, `tailwindcss` 3→4, `firebase` majors, `express` 5.x, ESM-only packages (`ora`, `p-map`) — require migration
+   - _Low (auto-merge)_: patch/minor bumps, `@types/*`, prettier, ESLint minor, lodash
+   - _Medium (manual review)_: `uuid`, `glob`, `yargs`, `email-templates`, `multi-integer-range` majors — doable with small code tweaks
+   - _High (project-level effort)_: Vue/Vuetify major migrations, `tailwindcss` 3→4, Firebase majors, `express` 5.x, ESM-only packages (`ora`, `p-map`) — require migration
 
 ## Style
 

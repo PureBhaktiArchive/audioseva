@@ -1,4 +1,4 @@
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, toNative, Vue } from 'vue-facing-decorator';
 
 @Component
 export default class ErrorMessages extends Vue {
@@ -6,7 +6,9 @@ export default class ErrorMessages extends Vue {
 
   addErrorMessage(errorKey: string) {
     return (e: any) => {
-      this.$set(this.errors, errorKey, e.message);
+      this.errors[errorKey] = e.message;
     };
   }
 }
+
+export const ErrorMessagesOptions = toNative(ErrorMessages);

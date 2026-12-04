@@ -5,12 +5,13 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'TE',
 })
-export default class TE extends Vue {}
+class TE extends Vue {}
+export default toNative(TE);
 </script>
 
 <style scoped></style>

@@ -4,7 +4,7 @@
       <v-progress-circular indeterminate></v-progress-circular>
     </div>
     <div v-else-if="state === State.ERROR">
-      <v-alert color="warning" :value="true">
+      <v-alert color="warning">
         This task is not available to you. Please contact your coordinator.
       </v-alert>
     </div>
@@ -32,11 +32,11 @@
       </article>
       <article>
         <h3>History</h3>
-        <v-timeline dense>
+        <v-timeline density="compact">
           <v-timeline-item
+            v-if="task.assignee"
             icon="fas fa-paper-plane"
             fill-dot
-            v-if="task.assignee"
           >
             <v-row justify="space-between">
               <v-col cols="12" sm="9">
@@ -50,33 +50,32 @@
                   </v-col>
                   <v-col cols="12" sm="3" class="pt-0">
                     <v-btn
-                      @click="onCancelClick"
                       v-if="$can('cancel', $subjects.TE.task)"
                       class="mt-0 ml-1"
                       color="error"
-                      small
+                      size="small"
+                      @click="onCancelClick"
                       >Cancel</v-btn
                     >
                   </v-col>
                 </v-row>
               </v-col>
-              <v-col class="text-sm-right text-left" v-if="task.timestampGiven">
+              <v-col v-if="task.timestampGiven" class="text-sm-right text-left">
                 {{ formatTimestamp(task.timestampGiven) }}
               </v-col>
             </v-row>
           </v-timeline-item>
-          <template v-for="(version, key, index) in task.versions">
-            <v-timeline-item
-              :key="`version-${key}`"
-              :icon="$vuetify.icons.values.upload"
-              fill-dot
-            >
+          <template
+            v-for="(version, key, index) in task.versions"
+            :key="`version-${key}`"
+          >
+            <v-timeline-item :icon="$icons.upload" fill-dot>
               <v-row justify="space-between">
                 <v-col cols="12" sm="9">
                   <p>
                     <version-download-link
-                      :versionId="key"
-                      :taskId="$route.params.taskId"
+                      :version-id="key"
+                      :task-id="$route.params.taskId"
                     >
                       <span>Version {{ index + 1 }}</span>
                     </version-download-link>
@@ -86,20 +85,15 @@
                     </template>
                   </p>
                 </v-col>
-                <v-col class="text-right" sm="3" v-if="version.timestamp">{{
+                <v-col v-if="version.timestamp" class="text-right" sm="3">{{
                   formatTimestamp(version.timestamp)
                 }}</v-col>
               </v-row>
             </v-timeline-item>
             <v-timeline-item
-              :key="`resolution-${index}`"
-              :color="version.resolution.isApproved ? 'green' : 'red'"
               v-if="version.resolution"
-              :icon="
-                version.resolution.isApproved
-                  ? $vuetify.icons.values.check
-                  : $vuetify.icons.values.undo
-              "
+              :color="version.resolution.isApproved ? 'green' : 'red'"
+              :icon="version.resolution.isApproved ? $icons.check : $icons.undo"
               fill-dot
             >
               <v-row justify="space-between">
@@ -114,17 +108,17 @@
                     </template>
                     <template v-else>
                       Disapproved by {{ getAuthor(version) }}:
-                      <span class="mb-0" v-if="version.resolution.feedback">
+                      <span v-if="version.resolution.feedback" class="mb-0">
                         {{ version.resolution.feedback }}
                       </span>
                     </template>
                   </div>
                 </v-col>
                 <v-col
+                  v-if="version.resolution.timestamp"
                   class="text-right"
                   cols="3"
                   sm="3"
-                  v-if="version.resolution.timestamp"
                 >
                   <p class="mb-0">
                     {{ formatTimestamp(version.resolution.timestamp) }}
@@ -140,7 +134,7 @@
               "
               :key="`resolution-${key}`"
             >
-              <template v-slot:icon>
+              <template #icon>
                 <v-avatar>
                   <img :src="currentUser.photoURL" alt="user avatar" />
                 </v-avatar>
@@ -148,35 +142,34 @@
               <v-form ref="form">
                 <v-textarea
                   v-model="form.feedback"
-                  outlined
+                  variant="outlined"
                   :rules="rules"
                   label="Feed back"
                 ></v-textarea>
                 <div :style="{ display: 'flex' }">
                   <v-menu
                     v-model="approveConfirmation"
-                    offset-x
-                    :nudge-width="200"
+                    location="end"
+                    min-width="200"
                   >
-                    <template v-slot:activator="{ on }">
-                      <v-btn class="success" v-on="on"> Approve </v-btn>
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" color="success">Approve</v-btn>
                     </template>
                     <v-card>
                       <v-list>
                         <v-list-item>
-                          <v-list-item-content>
-                            <v-list-item-title
-                              :style="{ whiteSpace: 'normal' }"
-                            >
-                              When you click Approve below, the file will be
-                              marked as final.
-                            </v-list-item-title>
-                          </v-list-item-content>
+                          <v-list-item-title :style="{ whiteSpace: 'normal' }">
+                            When you click Approve below, the file will be
+                            marked as final.
+                          </v-list-item-title>
                         </v-list-item>
                       </v-list>
                       <v-card-actions>
                         <v-spacer></v-spacer>
-                        <v-btn text @click="approveConfirmation = false">
+                        <v-btn
+                          variant="text"
+                          @click="approveConfirmation = false"
+                        >
                           Cancel
                         </v-btn>
                         <v-btn
@@ -190,28 +183,29 @@
                   </v-menu>
                   <v-menu
                     v-model="disapproveConfirmation"
-                    offset-x
-                    :nudge-width="200"
+                    location="end"
+                    min-width="200"
                   >
-                    <template v-slot:activator="{ on }">
-                      <v-btn class="error ml-2" v-on="on"> Disapprove </v-btn>
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" class="ml-2" color="error">
+                        Disapprove
+                      </v-btn>
                     </template>
                     <v-card>
                       <v-list>
                         <v-list-item>
-                          <v-list-item-content>
-                            <v-list-item-title
-                              :style="{ whiteSpace: 'normal' }"
-                            >
-                              When you click Disapprove below, another version
-                              will be requested from Track Editor.
-                            </v-list-item-title>
-                          </v-list-item-content>
+                          <v-list-item-title :style="{ whiteSpace: 'normal' }">
+                            When you click Disapprove below, another version
+                            will be requested from Track Editor.
+                          </v-list-item-title>
                         </v-list-item>
                       </v-list>
                       <v-card-actions>
                         <v-spacer></v-spacer>
-                        <v-btn text @click="disapproveConfirmation = false">
+                        <v-btn
+                          variant="text"
+                          @click="disapproveConfirmation = false"
+                        >
                           Cancel
                         </v-btn>
                         <v-btn
@@ -237,11 +231,11 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Watch } from 'vue-property-decorator';
+import { Component, mixins, Watch, toNative } from 'vue-facing-decorator';
 import { mapState } from 'vuex';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/functions';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
+import 'firebase/compat/functions';
 import _ from 'lodash';
 import TaskDefinition from '@/components/TE/TaskDefinition.vue';
 import TaskMixin from '@/components/TE/TaskMixin';
@@ -262,10 +256,7 @@ enum State {
   },
   title: ({ $route }) => `Track Editing Task ${$route.params.taskId}`,
 })
-export default class Task extends Mixins<TaskMixin, FormatTime>(
-  TaskMixin,
-  FormatTime
-) {
+class Task extends mixins(TaskMixin, FormatTime) {
   task: any = {};
   State = State;
   state: State = State.LOADING;
@@ -290,7 +281,7 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
         firebase.database().ref(`/TE/tasks/${this.$route.params.taskId}`)
       );
       this.state = State.LOADED;
-    } catch (e) {
+    } catch (_e) {
       this.state = State.ERROR;
     }
   }
@@ -302,7 +293,6 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
       });
       this.task = _.merge({}, this.task, this.cancelData());
     } catch (e) {
-      // eslint-disable-next-line no-console
       console.error(e);
     }
   }
@@ -361,24 +351,25 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
     }
   }
 }
+export default toNative(Task);
 </script>
 
 <style scoped>
->>> .v-timeline {
+:deep(.v-timeline) {
   max-width: 825px;
   left: -22px;
 }
 
->>> .v-timeline:before {
+:deep(.v-timeline:before) {
   height: 95%;
 }
 
->>> .v-timeline .v-timeline-item__body {
+:deep(.v-timeline .v-timeline-item__body) {
   right: 12px;
 }
 
 @media screen and (min-width: 600px) {
-  >>> .v-timeline:before {
+  :deep(.v-timeline:before) {
     height: 94%;
   }
 }
