@@ -4,13 +4,13 @@
     :rules="fieldProps.rules"
     :form="form"
     :fields="ratings"
-    updatePath="soundQualityRating"
-    :updateForm="updateForm"
+    update-path="soundQualityRating"
+    :update-form="updateForm"
   ></radio-group>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import RadioGroup from '@/components/Inputs/RadioGroup.vue';
 import { required } from '@/validation';
 
@@ -18,7 +18,7 @@ import { required } from '@/validation';
   name: 'SQRField',
   components: { RadioGroup },
 })
-export default class SQRField extends Vue {
+class SQRField extends Vue {
   ratings = [
     {
       label:
@@ -52,6 +52,7 @@ export default class SQRField extends Vue {
     rules: [required],
   };
 }
+export default toNative(SQRField);
 </script>
 
 <style scoped></style>

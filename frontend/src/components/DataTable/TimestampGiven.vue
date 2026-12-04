@@ -1,19 +1,19 @@
 <template>
   <div>
     {{ timestamp }}
-    <p class="subtext" v-if="timestamp && daysPassed">{{ daysPassed }}</p>
+    <p v-if="timestamp && daysPassed" class="subtext">{{ daysPassed }}</p>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Mixins } from 'vue-property-decorator';
+import { Component, Prop, mixins, toNative } from 'vue-facing-decorator';
 import moment from 'moment';
 import FormatTime from '@/mixins/FormatTime';
 
 @Component({
   name: 'TimestampGiven',
 })
-export default class TimestampGiven extends Mixins<FormatTime>(FormatTime) {
+class TimestampGiven extends mixins(FormatTime) {
   @Prop() item!: any;
   @Prop() value!: any;
 
@@ -28,6 +28,7 @@ export default class TimestampGiven extends Mixins<FormatTime>(FormatTime) {
     return this.formatTimestamp(this.item.timestampGiven);
   }
 }
+export default toNative(TimestampGiven);
 </script>
 
 <style scoped></style>

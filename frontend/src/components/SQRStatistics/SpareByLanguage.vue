@@ -4,13 +4,13 @@
     <data-table
       :headers="headers"
       :items="statistics"
-      :datatableProps="{ hideHeaders: true }"
+      :datatable-props="{ hideHeaders: true }"
     ></data-table>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import DataTable from '../DataTable.vue';
 import { mergeLanguageStatistics } from '@/utility';
 
@@ -18,7 +18,7 @@ import { mergeLanguageStatistics } from '@/utility';
   name: 'SpareByLanguage',
   components: { DataTable },
 })
-export default class SpareByLanguage extends Vue {
+class SpareByLanguage extends Vue {
   @Prop() spareByLanguage!: { [key: string]: number };
 
   headers = [{ value: 'language' }, { value: 'statistic' }];
@@ -34,6 +34,7 @@ export default class SpareByLanguage extends Vue {
     }));
   }
 }
+export default toNative(SpareByLanguage);
 </script>
 
 <style scoped></style>

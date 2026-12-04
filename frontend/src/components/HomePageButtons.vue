@@ -1,9 +1,9 @@
 <template>
   <div>
     <v-btn
-      class="mx-2"
-      :key="`${button.text}-${index}`"
       v-for="(button, index) in routeButtons"
+      :key="`${button.text}-${index}`"
+      class="mx-2"
       v-bind="button.props"
     >
       {{ button.text }}
@@ -12,8 +12,8 @@
 </template>
 
 <script lang="ts">
-import { Component, Watch, Vue } from 'vue-property-decorator';
-import { RouteConfig } from 'vue-router';
+import { Component, Watch, Vue, toNative } from 'vue-facing-decorator';
+import type { RouteRecordRaw } from 'vue-router';
 import { mapState } from 'vuex';
 import { getHomePageRoutes } from '@/router';
 
@@ -23,7 +23,7 @@ import { getHomePageRoutes } from '@/router';
     ...mapState('user', ['roles']),
   },
 })
-export default class HomePageButtons extends Vue {
+class HomePageButtons extends Vue {
   routeButtons: any[] = [];
 
   @Watch('roles', { immediate: true })
@@ -34,7 +34,7 @@ export default class HomePageButtons extends Vue {
     }
   }
 
-  makeButtons(routes: RouteConfig[], parentPath: string = '/') {
+  makeButtons(routes: RouteRecordRaw[], parentPath: string = '/') {
     const defaultButtonProps = {
       color: 'primary',
     };
@@ -56,6 +56,7 @@ export default class HomePageButtons extends Vue {
     });
   }
 }
+export default toNative(HomePageButtons);
 </script>
 
 <style scoped></style>

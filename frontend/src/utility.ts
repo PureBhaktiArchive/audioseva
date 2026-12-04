@@ -1,10 +1,12 @@
 import { ICount } from '@/types/DataTable';
 import _ from 'lodash';
 import moment from 'moment';
-import { Vue } from 'vue-property-decorator';
 
 export const getProjectDomain = () => {
-  return window.location.host.split('.').slice(1).join('.');
+  return (
+    import.meta.env.VUE_APP_PROJECT_DOMAIN ||
+    window.location.hostname.split('.').slice(1).join('.')
+  );
 };
 
 export function getDayDifference(date: number) {
@@ -123,12 +125,18 @@ export const updateObject = (
   if (!isNaN(key)) {
     defaultValue = [];
   }
-  return Vue.set(getObject(obj, path, defaultValue), key, value);
+  const target = getObject(obj, path, defaultValue);
+  target[key] = value;
+  return value;
 };
 
 export const removeObjectKey = (
   obj: any,
   { path = '', key }: { path: string; key: any }
 ) => {
-  return Vue.delete(getObject(obj, path), key);
+  const target = getObject(obj, path);
+  if (Array.isArray(target) && Number.isInteger(Number(key))) {
+    return target.splice(Number(key), 1)[0];
+  }
+  return delete target[key];
 };

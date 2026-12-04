@@ -2,11 +2,11 @@
 <template>
   <div class="pa-3 listening-page">
     <div class="pb-3">
-      <h3>{{ $title }}</h3>
+      <h3>{{ pageTitle }}</h3>
     </div>
     <h3 class="text-h5 mb-0">Audio Player</h3>
     <v-card color="#d9edf7" class="my-2">
-      <v-card-title primary-title>
+      <v-card-title>
         <audio
           ref="audioPlayer"
           controls="controls"
@@ -16,18 +16,18 @@
           Your browser does not support embedding audio.
         </audio>
       </v-card-title>
-      <v-card-title primary-title>
+      <v-card-title>
         <small>
           To download the file, please click the following link:
           <a :href="audioUrl">Download.</a>
         </small>
       </v-card-title>
     </v-card>
-    <v-alert type="warning" v-if="errorMessage" :value="true">
+    <v-alert v-if="errorMessage" type="warning">
       {{ errorMessage }}
     </v-alert>
     <v-card>
-      <v-card-title primary-title>
+      <v-card-title>
         <div>
           <p class="text-justify">
             When you fill the Online Submission Form, please provide as many
@@ -44,21 +44,13 @@
   </div>
 </template>
 
-<style>
-@media all and (-ms-high-contrast: none), (-ms-high-contrast: active) {
-  .listening-page {
-    max-width: 90vw;
-  }
-}
-</style>
-
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'Listen',
 })
-export default class ListenAudio extends Vue {
+class ListenAudio extends Vue {
   fileName: string = '';
   errorMessage = '';
 
@@ -68,7 +60,7 @@ export default class ListenAudio extends Vue {
 
   mounted() {
     this.fileName = this.$route.params.fileName;
-    this.$title = `Audio File Name: ${this.fileName.split('.')[0]}`;
+    this.pageTitle = `Audio File Name: ${this.fileName.split('.')[0]}`;
     this.$refs.audioPlayer &&
       this.$refs.audioPlayer.addEventListener('error', this.handleFileError);
   }
@@ -105,4 +97,13 @@ export default class ListenAudio extends Vue {
     return `/download/${this.fileName}`;
   }
 }
+export default toNative(ListenAudio);
 </script>
+
+<style>
+@media all and (-ms-high-contrast: none), (-ms-high-contrast: active) {
+  .listening-page {
+    max-width: 90vw;
+  }
+}
+</style>

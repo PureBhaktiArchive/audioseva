@@ -1,21 +1,23 @@
 <template>
   <v-menu
-    offset-y
+    location="bottom"
     :style="{ height: '100%', width: '100%', display: 'inherit' }"
   >
-    <p
-      class="ma-0 text-no-wrap"
-      slot="activator"
-      :style="{ height: '25px', width: '40px' }"
-    >
-      {{ status }}
-    </p>
+    <template #activator="{ props }">
+      <p
+        v-bind="props"
+        class="ma-0 text-no-wrap"
+        :style="{ height: '25px', width: '40px' }"
+      >
+        {{ status }}
+      </p>
+    </template>
     <div>
       <v-list>
         <v-list-item
-          @click="handleChange(item)"
           v-for="(item, index) in statusItems"
           :key="index"
+          @click="handleChange(item)"
         >
           <v-list-item-title>{{ item }}</v-list-item-title>
         </v-list-item>
@@ -25,13 +27,13 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 
 @Component({
   name: 'InlineStatusEdit',
 })
-export default class InlineStatusEdit extends Vue {
+class InlineStatusEdit extends Vue {
   @Prop() item!: any;
   @Prop() statusItems!: string[];
   @Prop() keyPath!: string;
@@ -50,6 +52,7 @@ export default class InlineStatusEdit extends Vue {
     this.$emit('save', item, path, e, { newValue: e, itemPath: this.value });
   }
 }
+export default toNative(InlineStatusEdit);
 </script>
 
 <style scoped>

@@ -17,7 +17,7 @@ describe('utility', function () {
   test('getProjectDomain', () => {
     delete (global as any).window.location;
     (global as any).window = Object.create(window);
-    (global as any).window.location = { host: 'app.dev.audioseva.com' };
+    (global as any).window.location = { hostname: 'app.dev.audioseva.com' };
     expect(getProjectDomain()).toEqual('dev.audioseva.com');
   });
 

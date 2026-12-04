@@ -1,8 +1,8 @@
 /* * sri sri guru gauranga jayatah */
 <template>
   <div>
-    <h1>{{ $title }}</h1>
-    <v-form @submit.stop.prevent v-if="submissionStatus != 'complete'">
+    <h1>{{ pageTitle }}</h1>
+    <v-form v-if="submissionStatus != 'complete'" @submit.stop.prevent>
       <assignee-selector
         v-model="allotment.assignee"
         :hint="
@@ -12,7 +12,7 @@
         "
         :items="assignees || []"
         :loading="assignees === null && !errors.getAssignees"
-        item-text="name"
+        item-title="name"
         item-value="id"
         :error-messages="
           errors.getAssignees
@@ -27,9 +27,9 @@
         <v-col cols="12">
           <v-btn-toggle v-model="filter.languages" multiple>
             <v-btn
-              text
               v-for="language in languages"
               :key="language"
+              variant="text"
               :value="language"
               >{{ language }}</v-btn
             >
@@ -38,26 +38,30 @@
 
         <!-- List -->
         <v-col>
-          <div class="red--text" v-if="errors.getLists">
+          <div v-if="errors.getLists" class="text-error">
             Error getting lists: {{ errors.getLists }}
           </div>
-          <v-btn-toggle v-model="filter.list" v-else-if="lists">
-            <v-btn text v-for="list in lists" :key="list" :value="list">{{
-              list
-            }}</v-btn>
+          <v-btn-toggle v-else-if="lists" v-model="filter.list">
+            <v-btn
+              v-for="list in lists"
+              :key="list"
+              variant="text"
+              :value="list"
+              >{{ list }}</v-btn
+            >
           </v-btn-toggle>
           <p v-else>Loading lists…</p>
         </v-col>
       </v-row>
       <!-- Files -->
-      <div class="red--text" v-if="errors.getSpareFiles">
+      <div v-if="errors.getSpareFiles" class="text-error">
         Error getting files: {{ errors.getSpareFiles }}
       </div>
       <template v-else-if="filter.list && filter.languages.length">
         <template v-if="files">
           <template v-if="files.length > 0">
-            <template v-for="(file, index) in files">
-              <div :key="file.name">
+            <template v-for="(file, index) in files" :key="file.name">
+              <div>
                 <v-divider
                   v-if="index > 0 && files[index - 1].date !== file.date"
                 />
@@ -70,15 +74,15 @@
                     }"
                   >
                     <v-checkbox
-                      :style="{ flex: 'none' }"
                       v-model="allotment.files"
+                      :style="{ flex: 'none' }"
                       :value="file"
                       :loading="!files"
                       class="mr-2"
                     >
-                      <code slot="label">
-                        {{ file.name }}
-                      </code>
+                      <template #label>
+                        <code>{{ file.name }}</code>
+                      </template>
                     </v-checkbox>
                     <span
                       >{{ file.date || 'No date' }}
@@ -103,26 +107,21 @@
       <!-- Comment -->
       <v-textarea
         v-model="allotment.comment"
-        filled
+        variant="filled"
         label="Comment"
         rows="3"
       ></v-textarea>
       <!-- Buttons -->
       <div>
-        <v-btn @click="allot" :loading="submissionStatus === 'inProgress'"
+        <v-btn :loading="submissionStatus === 'inProgress'" @click="allot"
           >Allot</v-btn
         >
-        <p v-if="errors.processAllotment" class="mb-0 d-inline red--text">
+        <p v-if="errors.processAllotment" class="mb-0 d-inline text-error">
           Error submitting allotment: {{ errors.processAllotment }}
         </p>
       </div>
     </v-form>
-    <v-alert
-      v-else
-      :value="submissionStatus === 'complete'"
-      type="success"
-      transition="scale-transition"
-    >
+    <v-alert v-else type="success" transition="scale-transition">
       <h4 class="alert-heading">Allotted succesfully</h4>
       <p class="mb-0">
         <v-btn @click="reset">Make another allotment</v-btn>
@@ -131,30 +130,18 @@
   </div>
 </template>
 
-<style scoped>
-#files pre {
-  background-color: #f9f2f4;
-  color: #c7254e;
-}
-
->>> .v-item-group {
-  flex-wrap: wrap;
-}
-</style>
-
 <script>
-import firebase from 'firebase/app';
-import 'firebase/functions';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import * as _ from 'lodash';
 
 import { initialAllotment, initialAllotmentFilter } from '../utility';
-import ErrorMessages from '../mixins/ErrorMessages';
+import { ErrorMessagesOptions } from '../mixins/ErrorMessages';
 import AssigneeSelector from '../components/AssigneeSelector';
 
 export default {
-  components: { AssigneeSelector },
-  mixins: [ErrorMessages],
   name: 'SQRAllotment',
+  components: { AssigneeSelector },
+  mixins: [ErrorMessagesOptions],
   title: 'SQR Allotment',
   data: () => ({
     assignees: null,
@@ -172,35 +159,6 @@ export default {
     },
     submissionStatus: null,
   }),
-  mounted: function () {
-    // Getting assignees
-    firebase
-      .functions()
-      .httpsCallable('User-getAssignees')({
-        phase: 'SQR',
-      })
-      .then((result) => {
-        this.assignees = result.data;
-        if (this.$route.query.emailAddress) {
-          this.allotment.assignee = this.assignees.find(
-            (assignee) =>
-              assignee.emailAddress === this.$route.query.emailAddress
-          );
-        }
-      })
-      .catch(this.addErrorMessage('getAssignees'));
-
-    // Getting lists
-    firebase
-      .functions()
-      .httpsCallable('SQR-getLists')()
-      .then((result) => {
-        this.lists = result.data;
-      })
-      .catch(this.addErrorMessage('getLists'));
-
-    this.filter.languages = this.languages;
-  },
   watch: {
     'allotment.assignee': function (newValue) {
       if (newValue == null) return;
@@ -214,14 +172,42 @@ export default {
         this.allotment.files = [];
         if (this.filter.list == null) return;
 
-        const result = await firebase
-          .functions()
-          .httpsCallable('SQR-getSpareFiles')(this.filter)
-          .catch(this.addErrorMessage('getSpareFiles'));
+        const result = await httpsCallable(
+          getFunctions(),
+          'SQR-getSpareFiles'
+        )(this.filter).catch(this.addErrorMessage('getSpareFiles'));
         if (!result) return;
         this.files = result.data;
       }, 1000),
     },
+  },
+  mounted: function () {
+    // Getting assignees
+    httpsCallable(
+      getFunctions(),
+      'User-getAssignees'
+    )({
+      phase: 'SQR',
+    })
+      .then((result) => {
+        this.assignees = result.data;
+        if (this.$route.query.emailAddress) {
+          this.allotment.assignee = this.assignees.find(
+            (assignee) =>
+              assignee.emailAddress === this.$route.query.emailAddress
+          );
+        }
+      })
+      .catch(this.addErrorMessage('getAssignees'));
+
+    // Getting lists
+    httpsCallable(getFunctions(), 'SQR-getLists')()
+      .then((result) => {
+        this.lists = result.data;
+      })
+      .catch(this.addErrorMessage('getLists'));
+
+    this.filter.languages = this.languages;
   },
   methods: {
     async allot() {
@@ -231,7 +217,10 @@ export default {
         ...allotment
       } = this.allotment;
       try {
-        await firebase.functions().httpsCallable('SQR-processAllotment')({
+        await httpsCallable(
+          getFunctions(),
+          'SQR-processAllotment'
+        )({
           ...allotment,
           assignee: { emailAddress, name },
         });
@@ -251,3 +240,14 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+#files pre {
+  background-color: #f9f2f4;
+  color: #c7254e;
+}
+
+:deep(.v-item-group) {
+  flex-wrap: wrap;
+}
+</style>

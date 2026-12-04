@@ -1,74 +1,63 @@
 <template>
   <v-app>
     <v-navigation-drawer
-      fixed
-      :clipped="$vuetify.breakpoint.lgAndUp"
-      v-model="sidebar"
-      app
       v-if="currentUser"
+      v-model="sidebar"
+      :permanent="$vuetify.display.lgAndUp"
+      :temporary="!$vuetify.display.lgAndUp"
       width="300px"
     >
       <v-list class="pa-0">
-        <v-list-item>
-          <v-list-item-avatar>
-            <img :src="currentUser.photoURL" />
-          </v-list-item-avatar>
-          <v-list-item-content>
-            <v-list-item-title>{{ currentUser.displayName }}</v-list-item-title>
-          </v-list-item-content>
-          <v-list-item-action>
-            <v-btn color="rgba(0, 0, 0, 0.87)" icon ripple @click="signOut">
-              <v-icon>fas fa-sign-out-alt</v-icon>
-            </v-btn>
-          </v-list-item-action>
+        <v-list-item
+          :prepend-avatar="currentUser.photoURL"
+          :title="currentUser.displayName"
+        >
+          <template #append>
+            <v-btn
+              color="rgba(0, 0, 0, 0.87)"
+              icon="fas fa-sign-out-alt"
+              @click="signOut"
+            />
+          </template>
         </v-list-item>
       </v-list>
-      <v-list dense expand>
+      <v-list density="compact">
         <v-divider></v-divider>
-        <template v-for="(item, index) in menuItems">
+        <template v-for="(item, index) in menuItems" :key="index">
           <menu-links
-            :parentRoute="item"
-            :key="index"
             v-if="item.meta && item.meta.activator"
-            :activeClass="getActiveClass(item.path)"
+            :key="index"
+            :parent-route="item"
+            :active-class="getActiveClass(item.path)"
           >
           </menu-links>
           <v-list-item
-            :to="`/${item.path}`"
             v-else-if="item.meta.menuItem"
-            :key="`no-nested-${index}`"
+            :to="`/${item.path}`"
             :active-class="getActiveClass(item.path)"
-          >
-            <v-list-item-icon>
-              <v-icon v-text="item.meta.menuIcon"></v-icon>
-            </v-list-item-icon>
-            <v-list-item-content>
-              <v-list-item-title>{{ item.meta.menuName }}</v-list-item-title>
-            </v-list-item-content>
-          </v-list-item>
+            :prepend-icon="item.meta.menuIcon"
+            :title="item.meta.menuName"
+          />
         </template>
         <v-divider></v-divider>
-        <v-list-item @click="signOut" v-if="currentUser">
-          <v-list-item-action>
-            <v-icon left>fas fa-sign-out-alt</v-icon>
-          </v-list-item-action>
-          <v-list-item-content>SignOut</v-list-item-content>
+        <v-list-item v-if="currentUser" title="Sign out" @click="signOut">
+          <template #prepend>
+            <v-icon icon="fas fa-sign-out-alt" />
+          </template>
         </v-list-item>
       </v-list>
     </v-navigation-drawer>
 
-    <v-app-bar :clipped-left="$vuetify.breakpoint.lgAndUp" fixed app>
+    <v-app-bar>
       <v-app-bar-nav-icon
-        @click="sidebar = !sidebar"
         v-if="currentUser"
+        @click="sidebar = !sidebar"
       ></v-app-bar-nav-icon>
-      <v-toolbar-title>
-        <router-link to="/" tag="span" style="cursor: pointer">{{
-          appTitle
-        }}</router-link>
-      </v-toolbar-title>
+      <v-app-bar-title>
+        <router-link to="/">{{ appTitle }}</router-link>
+      </v-app-bar-title>
     </v-app-bar>
-    <v-content>
+    <v-main>
       <v-container fluid>
         <v-breadcrumbs
           v-if="breadcrumbs.length"
@@ -77,15 +66,15 @@
         ></v-breadcrumbs>
         <router-view></router-view>
       </v-container>
-    </v-content>
+    </v-main>
   </v-app>
 </template>
 
 <script lang="ts">
-import { Component, Vue, Watch } from 'vue-property-decorator';
+import { Component, Vue, Watch, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 import { mapState, mapActions } from 'vuex';
-import { RouteConfig } from 'vue-router';
+import type { RouteRecordRaw } from 'vue-router';
 import { getMenuItems } from '@/router';
 import MenuLinks from '@/components/MenuLinks';
 
@@ -108,10 +97,10 @@ const pathMap = {
     ...mapActions('user', ['signOut']),
   },
 })
-export default class MainLayout extends Vue {
+class MainLayout extends Vue {
   appTitle = 'Audio Seva';
   sidebar = false;
-  menuItems: RouteConfig[] = [];
+  menuItems: RouteRecordRaw[] = [];
   breadcrumbs: any[] = [];
 
   @Watch('roles', { immediate: true })
@@ -135,10 +124,9 @@ export default class MainLayout extends Vue {
       const pathsLength = paths.length - 1;
       paths.forEach((item: string, index: number) => {
         breadcrumbs.push({
-          text: this.getText(item, params),
+          title: this.getText(item, params),
           disabled: index === pathsLength,
           to: this.getPath(item, index, paths),
-          exact: true,
         });
       });
     }
@@ -166,18 +154,15 @@ export default class MainLayout extends Vue {
 
   getActiveClass(path: string) {
     return this.$route.path.includes(path.substring(0, path.length - 1))
-      ? 'primary--text'
+      ? 'text-primary'
       : 'inactive-menu';
   }
 }
+export default toNative(MainLayout);
 </script>
 
 <style scoped>
->>> .inactive-menu {
+:deep(.inactive-menu) {
   color: rgba(0, 0, 0, 0.87);
-}
-
->>> .v-content__wrap {
-  display: flex;
 }
 </style>

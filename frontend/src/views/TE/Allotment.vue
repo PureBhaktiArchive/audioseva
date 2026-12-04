@@ -1,30 +1,30 @@
 <template>
   <div>
-    <h1>{{ $title }}</h1>
-    <v-form @submit.stop.prevent v-if="submissionStatus !== 'complete'">
+    <h1>{{ pageTitle }}</h1>
+    <v-form v-if="submissionStatus !== 'complete'" @submit.stop.prevent>
       <!-- Pass in placeholder messages so message slot shows -->
       <assignee-selector
         v-model="allotment.assignee"
         :items="trackEditors || []"
         :loading="trackEditors === null"
         :messages="['placeholder']"
-        item-text="name"
+        item-title="name"
         :item-value="getAllotmentAssignee"
       >
-        <template v-slot:selection="{ item }">
+        <template #selection="{ item }">
           {{ item.name }}
         </template>
-        <template v-slot:message>
+        <template #message>
           <div
             :style="{ visibility: allotment.assignee ? 'visible' : 'hidden' }"
           >
             <v-chip :color="getTaskStyle({ status: 'Given' }).backgroundColor">
               Given
-              <v-avatar right>
+              <v-avatar size="24" class="ml-2">
                 <v-progress-circular
+                  v-if="isLoadingAssigneeTasks"
                   size="24"
                   indeterminate
-                  v-if="isLoadingAssigneeTasks"
                 ></v-progress-circular>
                 <template v-else>
                   {{ assigneeTasksStats.Given }}
@@ -33,11 +33,11 @@
             </v-chip>
             <v-chip :color="getTaskStyle({ status: 'WIP' }).backgroundColor">
               WIP
-              <v-avatar right>
+              <v-avatar size="24" class="ml-2">
                 <v-progress-circular
+                  v-if="isLoadingAssigneeTasks"
                   size="24"
                   indeterminate
-                  v-if="isLoadingAssigneeTasks"
                 ></v-progress-circular>
                 <template v-else>
                   {{ assigneeTasksStats.WIP }}
@@ -52,37 +52,36 @@
         <p>Loading tasks…</p>
       </template>
       <template v-else-if="tasks.length">
-        <template v-for="(groupedTask, name) in groupedTasks">
-          <template v-for="task in groupedTask">
-            <v-row align="start" :key="task['.key']">
+        <template v-for="(groupedTask, name) in groupedTasks" :key="name">
+          <template v-for="task in groupedTask" :key="task['.key']">
+            <v-row align="start">
               <v-col
                 cols="12"
                 :style="{ alignItems: 'center', flexWrap: 'wrap' }"
                 class="d-flex shrink"
               >
                 <v-checkbox
-                  :style="{ flex: 'none' }"
                   v-model="allotment.tasks"
+                  :style="{ flex: 'none' }"
                   :value="task['.key']"
                   :loading="!tasks"
                   class="mr-2 pr-3 mt-0 pt-0"
                   :hide-details="true"
                 >
-                  <div slot="label">
+                  <template #label>
                     <code class="mr-2">
                       {{ task['.key'] }}
                     </code>
                     <restored-chip
-                      :isRestored="task.isRestored"
+                      :is-restored="task.isRestored"
                     ></restored-chip>
-                  </div>
+                  </template>
                 </v-checkbox>
                 {{ getTaskSummary(task) }}
               </v-col>
             </v-row>
           </template>
           <v-divider
-            :key="name"
             :style="{ borderColor: '#9a9a9a' }"
             class="my-1 py-1"
           ></v-divider>
@@ -93,21 +92,16 @@
       <!-- Comment -->
       <v-textarea
         v-model="allotment.comment"
-        filled
+        variant="filled"
         label="Comment"
         rows="3"
-      ></v-textarea>
+      />
       <!-- Buttons -->
-      <v-btn @click="allot" :loading="submissionStatus === 'inProgress'"
+      <v-btn :loading="submissionStatus === 'inProgress'" @click="allot"
         >Allot</v-btn
       >
     </v-form>
-    <v-alert
-      v-else
-      :value="submissionStatus === 'complete'"
-      type="success"
-      transition="scale-transition"
-    >
+    <v-alert v-else type="success" transition="scale-transition">
       <h4 class="alert-heading">Allotted succesfully</h4>
       <p class="mb-0">
         <v-btn @click="reset">Make another allotment</v-btn>
@@ -117,10 +111,16 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Watch } from 'vue-property-decorator';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/functions';
+import { Component, mixins, Watch, toNative } from 'vue-facing-decorator';
+import {
+  equalTo,
+  getDatabase,
+  limitToFirst,
+  orderByChild,
+  query,
+  ref,
+} from 'firebase/database';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import _ from 'lodash';
 
 import TaskMixin from '@/components/TE/TaskMixin';
@@ -133,7 +133,7 @@ import RestoredChip from '@/components/TE/RestoredChip.vue';
   components: { AssigneeSelector, TaskDefinition, RestoredChip },
   title: 'Track Editing Allotment',
 })
-export default class Allotment extends Mixins<TaskMixin>(TaskMixin) {
+class Allotment extends mixins(TaskMixin) {
   allotment: any = Allotment.initialAllotment();
   trackEditors: any = null;
   tasks: any[] | null = [];
@@ -167,20 +167,21 @@ export default class Allotment extends Mixins<TaskMixin>(TaskMixin) {
       this.isLoadingAssigneeTasks = true;
       await this.$rtdbBind(
         'assigneeTasks',
-        firebase
-          .database()
-          .ref('/TE/tasks')
-          .orderByChild('assignee/emailAddress')
-          .equalTo(this.allotment.assignee.emailAddress)
+        query(
+          ref(getDatabase(), '/TE/tasks'),
+          orderByChild('assignee/emailAddress'),
+          equalTo(this.allotment.assignee.emailAddress)
+        )
       );
       this.isLoadingAssigneeTasks = false;
     }
   }
 
   async getTrackEditors() {
-    const editors = await firebase
-      .functions()
-      .httpsCallable('User-getAssignees')({
+    const editors = await httpsCallable(
+      getFunctions(),
+      'User-getAssignees'
+    )({
       phase: 'TE',
     });
     this.trackEditors = editors.data;
@@ -197,12 +198,12 @@ export default class Allotment extends Mixins<TaskMixin>(TaskMixin) {
   async getTasks() {
     await this.$rtdbBind(
       'tasks',
-      firebase
-        .database()
-        .ref('/TE/tasks')
-        .orderByChild('status')
-        .equalTo('Spare')
-        .limitToFirst(50)
+      query(
+        ref(getDatabase(), '/TE/tasks'),
+        orderByChild('status'),
+        equalTo('Spare'),
+        limitToFirst(50)
+      )
     );
     this.isLoadingTasks = false;
   }
@@ -210,9 +211,10 @@ export default class Allotment extends Mixins<TaskMixin>(TaskMixin) {
   async allot() {
     this.submissionStatus = 'inProgress';
     try {
-      await firebase.functions().httpsCallable('TE-processAllotment')(
-        this.allotment
-      );
+      await httpsCallable(
+        getFunctions(),
+        'TE-processAllotment'
+      )(this.allotment);
       this.submissionStatus = 'complete';
     } catch (error) {
       if (error instanceof Error) {
@@ -277,6 +279,7 @@ export default class Allotment extends Mixins<TaskMixin>(TaskMixin) {
     );
   }
 }
+export default toNative(Allotment);
 </script>
 
 <style scoped></style>

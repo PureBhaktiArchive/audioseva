@@ -1,9 +1,9 @@
 <template>
   <ul>
     <li
-      :style="{ whiteSpace: 'nowrap' }"
       v-for="(value, key, index) in item.soundIssues"
       :key="index"
+      :style="{ whiteSpace: 'nowrap' }"
     >
       {{
         `${formatSeconds(value.beginning)}-${formatSeconds(value.ending)} ${
@@ -15,13 +15,13 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import moment from 'moment';
 
 @Component({
   name: 'SoundIssuesList',
 })
-export default class SoundIssuesList extends Vue {
+class SoundIssuesList extends Vue {
   @Prop() item!: any;
   @Prop() value!: string;
 
@@ -31,6 +31,7 @@ export default class SoundIssuesList extends Vue {
       .format('mm:ss');
   }
 }
+export default toNative(SoundIssuesList);
 </script>
 
 <style scoped></style>

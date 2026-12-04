@@ -1,20 +1,20 @@
 <template>
   <v-data-table
-    :headers="headers"
+    :headers="vuetifyHeaders"
     :items="items"
+    :item-value="itemValue"
     v-bind="$attrs"
-    v-on="$listeners"
   >
-    <template slot="item" slot-scope="{ item, ...rest }">
+    <template #item="{ item, index: rowIndex }">
       <tr :style="getTableRowStyle(item)" @click="$emit('click:row', item)">
         <td
-          v-for="(value, index) in headers"
-          :key="getKey(item, value.value, index, rest.index)"
+          v-for="(value, columnIndex) in headers"
+          :key="getKey(item, value.value, columnIndex, rowIndex)"
           :class="getClasses(value, item)"
         >
           <slot
             :name="value.value"
-            v-bind="{ item, value: value.value, ...rest }"
+            v-bind="{ item, value: value.value, index: rowIndex }"
           >
             {{ getDefaultItem(item, value.value) }}
           </slot>
@@ -22,24 +22,19 @@
       </tr>
     </template>
 
-    <template slot="no-data">
-      <slot name="table-no-data"></slot>
+    <template #no-data>
+      <slot :name="items.length ? 'table-no-results' : 'table-no-data'"></slot>
     </template>
 
-    <template slot="footer">
+    <template #bottom>
       <slot name="table-footer"></slot>
-    </template>
-
-    <template slot="no-results">
-      <slot name="table-no-results"></slot>
     </template>
   </v-data-table>
 </template>
 
 <script lang="ts">
-import { Component, Vue, Prop } from 'vue-property-decorator';
+import { Component, Vue, Prop, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
-import TableData from '@/components/TableData';
 
 interface IAnyObject {
   [key: string]: any;
@@ -47,9 +42,8 @@ interface IAnyObject {
 
 @Component({
   name: 'DataTable',
-  components: { TableData },
 })
-export default class DataTable extends Vue {
+class DataTable extends Vue {
   // separator for array.join
   @Prop({ default: ', ' })
   separator!: string;
@@ -69,14 +63,26 @@ export default class DataTable extends Vue {
   ) => string;
 
   // Callback for missing value in all columns
-  @Prop({ default: () => (value: any) => '' })
-  missingItemCb!: (value: any) => any;
+  @Prop({ default: () => () => '' })
+  missingItemCb!: (_value: any) => any;
 
   // Items for v-data-table component
   @Prop() items!: any[];
 
   // Headers for v-data-table component
   @Prop() headers!: IAnyObject[];
+
+  get vuetifyHeaders() {
+    return this.headers.map(({ text, value, ...header }) => ({
+      ...header,
+      key: header.key ?? value,
+      title: header.title ?? text,
+    }));
+  }
+
+  get itemValue() {
+    return this.headers?.[0]?.value ?? 'id';
+  }
 
   getClasses({ value }: { value: string }, item: any) {
     if (typeof this.classes[value] === 'function') {
@@ -106,10 +112,11 @@ export default class DataTable extends Vue {
     return _.get(item, value, this.missingItemCb(value));
   }
 }
+export default toNative(DataTable);
 </script>
 
 <style scoped>
->>> tbody td {
+:deep(tbody td) {
   vertical-align: top;
 }
 </style>

@@ -1,16 +1,19 @@
 <template>
-  <v-chip small :color="soundQualityRatingColor[item.soundQualityRating]">
-    <span class="white--text">{{ item.soundQualityRating }}</span>
+  <v-chip
+    size="small"
+    :color="soundQualityRatingColor[item.soundQualityRating]"
+  >
+    <span class="text-white">{{ item.soundQualityRating }}</span>
   </v-chip>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'SoundQualityBadge',
 })
-export default class SoundQualityBadge extends Vue {
+class SoundQualityBadge extends Vue {
   @Prop() item!: any;
 
   soundQualityRatingColor = {
@@ -19,6 +22,7 @@ export default class SoundQualityBadge extends Vue {
     Good: 'green',
   };
 }
+export default toNative(SoundQualityBadge);
 </script>
 
 <style scoped></style>

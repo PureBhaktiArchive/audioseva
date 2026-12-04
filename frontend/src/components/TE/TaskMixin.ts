@@ -1,8 +1,8 @@
 import BaseTaskMixin from '@/components/TE/BaseTaskMixin';
-import { Component, Mixins } from 'vue-property-decorator';
+import { Component, mixins } from 'vue-facing-decorator';
 
 @Component
-export default class TaskMixin extends Mixins<BaseTaskMixin>(BaseTaskMixin) {
+export default class TaskMixin extends mixins(BaseTaskMixin) {
   cancelData() {
     return {
       status: 'Spare',
