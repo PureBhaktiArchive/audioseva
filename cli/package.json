@@ -13,14 +13,14 @@
     "install:locally": "npm link"
   },
   "engines": {
-    "node": ">=16"
+    "node": ">=22"
   },
   "dependencies": {
     "async": "3.2.6",
     "dsforest": "1.0.0",
     "fluent-ffmpeg": "2.1.3",
     "get-audio-duration": "4.0.1",
-    "glob": "10.5.0",
+    "glob": "13.0.7",
     "googleapis": "140.0.1",
     "lodash": "4.18.1",
     "ora": "5.4.1",
