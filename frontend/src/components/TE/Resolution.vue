@@ -9,15 +9,15 @@
         }"
       >
         <v-avatar size="26" class="mr-2" :color="icon.color">
-          <v-icon size="14" class="white--text">{{ icon.icon }}</v-icon>
+          <v-icon :icon="icon.icon" size="14" color="white" />
         </v-avatar>
         {{ text }}
       </div>
       <p class="subtext">{{ timestamp }}</p>
     </div>
     <v-btn
-      class="ml-0"
       v-else-if="shouldShowReviewButton"
+      class="ml-0"
       :to="`tasks/${item['.key']}`"
     >
       Review
@@ -26,7 +26,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop } from 'vue-property-decorator';
+import { Component, mixins, Prop, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 import LastVersionMixin from '@/components/TE/LastVersionMixin';
 import FormatTime from '@/mixins/FormatTime';
@@ -34,10 +34,7 @@ import FormatTime from '@/mixins/FormatTime';
 @Component({
   name: 'Resolution',
 })
-export default class Resolution extends Mixins<LastVersionMixin, FormatTime>(
-  LastVersionMixin,
-  FormatTime
-) {
+class Resolution extends mixins(LastVersionMixin, FormatTime) {
   @Prop() item!: any;
   @Prop() value!: string;
   @Prop({ default: true })
@@ -58,9 +55,7 @@ export default class Resolution extends Mixins<LastVersionMixin, FormatTime>(
 
   get icon() {
     return {
-      icon: this.lastIsApproved
-        ? (this.$vuetify.icons as any).values.check
-        : (this.$vuetify.icons as any).values.undo,
+      icon: this.lastIsApproved ? this.$icons.check : this.$icons.undo,
       color: this.lastIsApproved ? 'green' : 'red',
     };
   }
@@ -73,6 +68,7 @@ export default class Resolution extends Mixins<LastVersionMixin, FormatTime>(
     }`;
   }
 }
+export default toNative(Resolution);
 </script>
 
 <style scoped></style>

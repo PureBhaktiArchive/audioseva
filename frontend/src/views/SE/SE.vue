@@ -3,12 +3,13 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'SE',
 })
-export default class SE extends Vue {}
+class SE extends Vue {}
+export default toNative(SE);
 </script>
 
 <style scoped></style>

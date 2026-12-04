@@ -4,11 +4,11 @@
 
 import { subjects } from '@/abilities';
 import { router } from '@/router';
-import { Ability, AbilityBuilder } from '@casl/ability';
-import firebase from 'firebase/app';
-import 'firebase/auth';
+import { AbilityBuilder, createMongoAbility } from '@casl/ability';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/auth';
 import _ from 'lodash';
-import { ActionContext } from 'vuex';
+import type { ActionContext } from 'vuex';
 
 export default {
   namespaced: true,
@@ -21,11 +21,15 @@ export default {
   getters: {
     isSignedIn: (state: any) => state.currentUser !== null,
     ability: () => {
-      return new Ability([], {
-        subjectName(subject) {
+      return createMongoAbility([], {
+        detectSubjectType(subject: any) {
           if (!subject || typeof subject === 'string') return subject;
 
-          return subject.modelName;
+          return (
+            subject.modelName ||
+            subject.constructor?.modelName ||
+            subject.constructor?.name
+          );
         },
       });
     },
@@ -38,16 +42,6 @@ export default {
   mutations: {
     setCurrentUser: (state: any, user: any) => {
       state.currentUser = user;
-      if (!user) {
-        router
-          .push({
-            path: '/login',
-            query: { redirect: router.currentRoute.fullPath },
-          })
-          .catch(() => {
-            // prevent uncaught promise error
-          });
-      }
     },
     setUserRoles: (state: any, roles: { [key: string]: any } | null) => {
       state.roles = roles;
@@ -80,6 +74,14 @@ export default {
       if (!state.currentUser) {
         commit('setMetadataCallback', null);
         commit('setMetadataTimestamp', null);
+        await router
+          .push({
+            path: '/login',
+            query: { redirect: router.currentRoute.value.fullPath },
+          })
+          .catch(() => {
+            // prevent uncaught promise error
+          });
         await dispatch('updateUserRoles');
         return;
       }
@@ -108,7 +110,7 @@ export default {
         : null;
       commit('setUserRoles', roles);
 
-      const { rules, can, cannot } = new AbilityBuilder();
+      const { rules, can } = new AbilityBuilder(createMongoAbility);
       const hasRole = (role: string) => _.get(state.roles, role) === true;
 
       // TE rules

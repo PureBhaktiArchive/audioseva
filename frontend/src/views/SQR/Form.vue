@@ -17,14 +17,14 @@
       </div>
     </v-container>
     <p
-      class="d-flex justify-center red--text font-weight-bold"
       v-else-if="errorMessage"
+      class="d-flex justify-center text-error font-weight-bold"
     >
       {{ errorMessage }}
     </p>
     <v-form v-else ref="form" @submit.prevent="handleSubmit">
       <v-container>
-        <v-alert type="warning" v-if="finalizedSubmissionError">
+        <v-alert v-if="finalizedSubmissionError" type="warning">
           {{ finalizedSubmissionError }}
         </v-alert>
         <v-row>
@@ -33,28 +33,28 @@
               <cancel-list-item
                 v-for="(cancelField, index) in cancelFields"
                 :key="cancelField.label"
-                @click="handleListClick(index + 1)"
+                v-model:selected="cancelCheck[index + 1]"
+                v-model="cancelComment"
                 no-action
                 class="py-1"
                 v-bind="getCancelListProps(cancelFields[index])"
-                :selected.sync="cancelCheck[index + 1]"
-                v-model="cancelComment"
                 :rules="rules"
                 :disabled="!!finalizedSubmissionError"
+                @click="handleListClick(index + 1)"
               ></cancel-list-item>
             </v-list>
           </v-col>
           <template v-if="!isCancelChecked && Object.keys(form).length">
             <v-col cols="12">
               <h3>A. Audio File Name</h3>
-              <v-text-field disabled :value="$route.params.fileName">
+              <v-text-field disabled :model-value="$route.params.fileName">
               </v-text-field>
             </v-col>
             <fields
               :disabled="!!finalizedSubmissionError"
               :form="form"
-              :updateForm="debounceUpdateForm"
-              :removeField="removeField"
+              :update-form="debounceUpdateForm"
+              :remove-field="removeField"
             ></fields>
             <v-row class="sticky">
               <v-col
@@ -84,8 +84,8 @@
                   Submit
                 </v-btn>
                 <p
-                  :style="{ color: 'red' }"
                   v-if="formHasError && showValidationSummary"
+                  :style="{ color: 'red' }"
                   class="ma-0"
                 >
                   Some fields are not filled properly, see above.
@@ -110,13 +110,13 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 import moment from 'moment';
 import 'moment-timezone/builds/moment-timezone-with-data-10-year-range.min.js';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/functions';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
+import 'firebase/compat/functions';
 import Fields from '@/components/SQRForm/Fields.vue';
 import CancelListItem from '@/components/SQRForm/CancelListItem.vue';
 import { updateObject, removeObjectKey, getPathAndKey } from '@/utility';
@@ -142,7 +142,7 @@ enum SubmissionsBranch {
   components: { Fields, CancelListItem },
   title: ({ $route }) => `Sound Quality Report for ${$route.params.fileName}`,
 })
-export default class Form extends Vue {
+class Form extends Vue {
   /// Adding this property so that the enum would be accessible from the template
   FormState = FormState;
   cancelFields = [
@@ -220,7 +220,7 @@ export default class Form extends Vue {
     this.cancel = this.cancel === cancelField ? null : cancelField;
   }
 
-  getCancelListProps({ reason, ...props }: { [key: string]: any }) {
+  getCancelListProps({ reason: _reason, ...props }: { [key: string]: any }) {
     return props;
   }
 
@@ -346,7 +346,7 @@ export default class Form extends Vue {
       } else if (branch === SubmissionsBranch.MIGRATED) {
         this.getSavedData(SubmissionsBranch.DRAFTS);
       }
-    } catch (e) {
+    } catch (_e) {
       this.isLoadingForm = false;
       this.errorMessage = 'Error loading form data.';
     }
@@ -360,7 +360,7 @@ export default class Form extends Vue {
   }
 
   removeId(soundIssuesOrUnwantedParts: Array<any>) {
-    return soundIssuesOrUnwantedParts.map(({ id, ...part }) => part);
+    return soundIssuesOrUnwantedParts.map(({ id: _id, ...part }) => part);
   }
 
   populateForm() {
@@ -370,7 +370,7 @@ export default class Form extends Vue {
       soundIssues: this.addId([{}]),
     };
     if (this.initialData['.value'] !== null) {
-      const { ['.key']: token, ...initialData } = this.initialData;
+      const { ['.key']: _token, ...initialData } = this.initialData;
       if (initialData.changed || initialData.completed) {
         this.formStateMessages[FormState.INITIAL_LOAD] = `${
           initialData.completed ? 'Form was submitted' : 'Last edit was'
@@ -449,7 +449,7 @@ export default class Form extends Vue {
         .once('value')
     ).val();
     if (newFormData.created) {
-      this.$set(this.form, 'created', newFormData.created);
+      this.form.created = newFormData.created;
     }
   }
 
@@ -491,8 +491,8 @@ export default class Form extends Vue {
   get formData() {
     const {
       created,
-      changed,
-      completed,
+      changed: _changed,
+      completed: _completed,
       soundIssues = [],
       unwantedParts = [],
       ...form
@@ -523,27 +523,16 @@ export default class Form extends Vue {
     );
   }
 }
+export default toNative(Form);
 </script>
 
 <style scoped>
->>> .v-list__group__header--active {
-  overflow: auto;
-}
-
->>> .v-expansion-panel__header {
-  padding: 0;
-}
-
->>> .v-expansion-panel-header__icon {
-  margin-left: 8px;
-}
-
->>> .cancel-list .v-list-group__header {
+:deep(.cancel-list .v-list-item) {
   padding-left: 0;
   padding-right: 0;
 }
 
->>> .v-card .v-input {
+:deep(.v-card .v-input) {
   padding-top: 0;
   margin-top: 0;
 }
@@ -564,12 +553,8 @@ export default class Form extends Vue {
   padding: 0;
 }
 
->>> .cancel-list .v-list-group__header__append-icon {
+:deep(.cancel-list .v-list-item__append) {
   display: none;
-}
-
->>> .v-expansion-panel:before {
-  box-shadow: none;
 }
 
 .overflow {
@@ -586,7 +571,7 @@ export default class Form extends Vue {
 }
 
 @media screen and (min-width: 1904px) {
-  >>> .justify-xl-evenly {
+  :deep(.justify-xl-evenly) {
     justify-content: space-evenly !important;
   }
 }

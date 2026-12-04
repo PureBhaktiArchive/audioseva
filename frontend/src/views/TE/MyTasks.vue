@@ -11,27 +11,27 @@
     <data-table
       v-bind="datatableProps"
       :headers="headers"
-      :tableRowStyle="getTaskStyle"
+      :table-row-style="getTaskStyle"
       :items="activeTasks"
       :classes="classes"
     >
       <!-- eslint-disable vue/no-parsing-error -->
-      <template v-slot:.key="{ item }">
+      <template #[keyColumnSlot]="{ item }">
         <router-link :to="getTaskLink(item)">
           {{ item['.key'] }}
         </router-link>
       </template>
-      <template v-slot:timestampGiven="{ item, value }">
+      <template #timestampGiven="{ item, value }">
         <timestamp-given :item="item" :value="value"></timestamp-given>
       </template>
-      <template v-slot:output="{ item, value }">
+      <template #output="{ item, value }">
         <task-output :item="item" :value="value"></task-output>
       </template>
-      <template v-slot:resolution="{ item, value }">
+      <template #resolution="{ item, value }">
         <resolution
           :item="item"
           :value="value"
-          :showReviewButton="false"
+          :show-review-button="false"
         ></resolution>
       </template>
     </data-table>
@@ -39,10 +39,10 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator';
+import { Component, mixins, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
-import firebase from 'firebase/app';
-import 'firebase/database';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
 import { mapState } from 'vuex';
 import '@/styles/subtext.css';
 
@@ -71,7 +71,9 @@ const ranks: any = {
   },
   title: 'My Tasks',
 })
-export default class MyTasks extends Mixins<TaskMixin>(TaskMixin) {
+class MyTasks extends mixins(TaskMixin) {
+  keyColumnSlot = '.key';
+
   tasks: any[] = [];
   currentUser!: firebase.User;
   isLoadingTasks = false;
@@ -124,6 +126,7 @@ export default class MyTasks extends Mixins<TaskMixin>(TaskMixin) {
     return this.tasks.filter((task) => ['Given', 'WIP'].includes(task.status));
   }
 }
+export default toNative(MyTasks);
 </script>
 
 <style scoped></style>

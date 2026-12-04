@@ -1,9 +1,9 @@
 <template>
   <div>
     <v-card
-      class="my-3"
       v-for="(item, index) in items"
       :key="form.unwantedParts[item].id"
+      class="my-3"
     >
       <v-card-title>
         <v-row class="justify-xl-evenly" justify="space-between">
@@ -64,14 +64,14 @@
         </v-row>
       </v-card-title>
     </v-card>
-    <v-btn class="ma-0" color="success" @click="addField" :disabled="disabled">
+    <v-btn class="ma-0" color="success" :disabled="disabled" @click="addField">
       Add Unwanted Part
     </v-btn>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator';
+import { Component, mixins, toNative } from 'vue-facing-decorator';
 import TextField from '@/components/Inputs/TextField.vue';
 import TextArea from '@/components/Inputs/TextArea.vue';
 import DeleteButton from '@/components/SQRForm/DeleteButton.vue';
@@ -87,9 +87,7 @@ import SoundTypeRadioGroup from '@/components/SQRForm/SoundTypeRadioGroup.vue';
     SoundTypeRadioGroup,
   },
 })
-export default class UnwantedParts extends Mixins<SoundIssuesMixin>(
-  SoundIssuesMixin
-) {
+class UnwantedParts extends mixins(SoundIssuesMixin) {
   updatePath = 'unwantedParts';
 
   formProps = {
@@ -119,6 +117,7 @@ export default class UnwantedParts extends Mixins<SoundIssuesMixin>(
     return Object.keys(this.form.unwantedParts || {});
   }
 }
+export default toNative(UnwantedParts);
 </script>
 
 <style scoped></style>

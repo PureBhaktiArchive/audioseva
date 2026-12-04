@@ -1,21 +1,22 @@
 <template>
   <div>
     {{ item.phoneNumber }}
-    <v-chip small v-if="item.isAvailableOnWhatsApp" color="green">
-      <span class="white--text">WhatsApp</span>
+    <v-chip v-if="item.isAvailableOnWhatsApp" size="small" color="green">
+      <span class="text-white">WhatsApp</span>
     </v-chip>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'PhoneNumber',
 })
-export default class PhoneNumber extends Vue {
+class PhoneNumber extends Vue {
   @Prop() item!: any;
 }
+export default toNative(PhoneNumber);
 </script>
 
 <style scoped></style>

@@ -7,68 +7,69 @@
       <v-col><v-btn class="ml-0" to="allot">Allot</v-btn></v-col>
       <v-col>
         <pagination-controls
-          :pagination="pagination"
-          :lastPageNumber="lastPageNumber"
           v-model="pagination.itemsPerPage"
-          @input="handlePageSizeChange"
-          @previousPage="handlePreviousPage"
-          @nextPage="handleNextPage"
+          :pagination="pagination"
+          :last-page-number="lastPageNumber"
+          @update:model-value="handlePageSizeChange"
+          @previous-page="handlePreviousPage"
+          @next-page="handleNextPage"
         >
         </pagination-controls>
       </v-col>
     </v-row>
     <data-table
+      v-model:page="pagination.page"
+      v-model:items-per-page="pagination.itemsPerPage"
       :headers="headers"
       :items="items"
-      :tableRowStyle="getTaskStyle"
+      :table-row-style="getTaskStyle"
       :classes="classes"
-      :options.sync="pagination"
       v-bind="datatableProps"
       @click:row="onRowClicked"
     >
       <!-- eslint-disable vue/no-parsing-error -->
-      <template v-slot:.key="{ item }">
-        <router-link @click.native.stop :to="getTaskLink(item)">
+      <template #[keyColumnSlot]="{ item }">
+        <router-link :to="getTaskLink(item)" @click.stop>
           {{ item['.key'] }}
         </router-link>
       </template>
-      <template v-slot:timestampGiven="{ item, value }">
+      <template #timestampGiven="{ item, value }">
         <date-given :item="item" :value="value"></date-given>
       </template>
-      <template v-slot:assignee="{ item, value }">
+      <template #assignee="{ item, value }">
         <assignee :item="item" :value="value"></assignee>
       </template>
-      <template v-slot:output="{ item, value }">
+      <template #output="{ item, value }">
         <task-output :item="item" :value="value"></task-output>
       </template>
-      <template v-slot:resolution="{ item, value }">
+      <template #resolution="{ item, value }">
         <resolution :item="item" :value="value"></resolution>
       </template>
-      <template v-slot:table-no-data>
+      <template #table-no-data>
         <div class="no-results">
           <div v-if="!datatableProps.loading">No records available</div>
         </div>
       </template>
-      <template v-slot:table-no-results>
+      <template #table-no-results>
         <div class="no-results">
           <div v-if="!datatableProps.loading">No records available</div>
         </div>
       </template>
     </data-table>
     <pagination-controls
-      :pagination="pagination"
-      :lastPageNumber="lastPageNumber"
       v-model="pagination.itemsPerPage"
-      @input="handlePageSizeChange"
-      @previousPage="handlePreviousPage"
-      @nextPage="handleNextPage"
+      :pagination="pagination"
+      :last-page-number="lastPageNumber"
+      @update:model-value="handlePageSizeChange"
+      @previous-page="handlePreviousPage"
+      @next-page="handleNextPage"
     >
     </pagination-controls>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator';
+import { Component, mixins, toNative } from 'vue-facing-decorator';
 import '@/styles/subtext.css';
 import _ from 'lodash';
 import DataTable from '@/components/DataTable.vue';
@@ -79,9 +80,9 @@ import Resolution from '@/components/TE/Resolution.vue';
 import DateGiven from '@/components/DataTable/TimestampGiven.vue';
 import Assignee from '@/components/Assignee.vue';
 import TaskMixin from '@/components/TE/TaskMixin';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/functions';
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/database';
+import 'firebase/compat/functions';
 
 @Component({
   name: 'Tasks',
@@ -96,7 +97,9 @@ import 'firebase/functions';
   },
   title: 'Track Editing Tasks',
 })
-export default class Tasks extends Mixins<TaskMixin>(TaskMixin) {
+class Tasks extends mixins(TaskMixin) {
+  keyColumnSlot = '.key';
+
   headers = [
     { text: 'Task ID', value: '.key', sortable: false },
     { text: 'Status', value: 'status', sortable: false },
@@ -146,8 +149,8 @@ export default class Tasks extends Mixins<TaskMixin>(TaskMixin) {
       this.lastPageNumber = this.pagination.page;
     }
     const reversedEntries = entries.reverse();
-    this.$set(this.pages, id, reversedEntries);
-    this.$set(this.datatableProps, 'loading', false);
+    this.pages[id] = reversedEntries;
+    this.datatableProps.loading = false;
     this.flattenedPages = [...this.flattenedPages, ...reversedEntries];
   }
 
@@ -184,7 +187,7 @@ export default class Tasks extends Mixins<TaskMixin>(TaskMixin) {
     if (pageKeys.length > 0) {
       query = query.endAt(_.last(pageKeys));
     }
-    this.$set(this.datatableProps, 'loading', true);
+    this.datatableProps.loading = true;
     await this.$rtdbBind(
       'currentPage',
       query.limitToLast(this.pagination.itemsPerPage + 1)
@@ -197,14 +200,15 @@ export default class Tasks extends Mixins<TaskMixin>(TaskMixin) {
     return this.flattenedPages;
   }
 }
+export default toNative(Tasks);
 </script>
 
 <style scoped>
->>> th:nth-child(n + 4):nth-child(-n + 6) {
+:deep(th:nth-child(n + 4):nth-child(-n + 6)) {
   padding: 0 6px;
 }
 
->>> td:nth-child(n + 4):nth-child(-n + 6) {
+:deep(td:nth-child(n + 4):nth-child(-n + 6)) {
   padding: 0 6px;
 }
 .no-results {

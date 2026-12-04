@@ -13,7 +13,7 @@
 <script>
 import HomePageButtons from '../components/HomePageButtons';
 export default {
-  name: 'Home',
+  name: 'HomePage',
   title: 'Home',
   components: { HomePageButtons },
 };

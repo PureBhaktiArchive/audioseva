@@ -1,5 +1,5 @@
 <template>
-  <p class="ma-0 text-no-wrap" v-if="item.assignee">
+  <p v-if="item.assignee" class="ma-0 text-no-wrap">
     <span>{{ item.assignee.name }}</span>
     <br />
     <span :style="{ fontSize: 'smaller', color: '#A9A9A9' }">{{
@@ -9,15 +9,16 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'Assignee',
 })
-export default class Assignee extends Vue {
+class Assignee extends Vue {
   @Prop() item!: any;
   @Prop() value!: string;
 }
+export default toNative(Assignee);
 </script>
 
 <style scoped></style>

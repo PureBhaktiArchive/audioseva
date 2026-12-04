@@ -1,27 +1,27 @@
 <template>
   <v-radio-group
-    :value="formData()"
+    :model-value="formData()"
     v-bind="$attrs"
-    @change="handleRadioSelect"
+    @update:model-value="handleRadioSelect"
   >
     <v-radio
       v-for="(field, index) in fields"
       :key="index"
       :value="getValue(field)"
     >
-      <div v-html="getLabel(field)" slot="label"></div>
+      <template #label>{{ getLabel(field) }}</template>
     </v-radio>
   </v-radio-group>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 
 @Component({
   name: 'RadioGroup',
 })
-export default class RadioGroup extends Vue {
+class RadioGroup extends Vue {
   @Prop() updateForm!: any;
   @Prop() fields!: any[];
   @Prop() updatePath!: string;
@@ -43,6 +43,7 @@ export default class RadioGroup extends Vue {
     return _.get(this.form, this.updatePath);
   }
 }
+export default toNative(RadioGroup);
 </script>
 
 <style scoped></style>
