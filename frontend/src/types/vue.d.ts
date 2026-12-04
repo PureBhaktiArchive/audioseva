@@ -8,6 +8,7 @@ declare module 'vue' {
   }
 
   interface ComponentCustomProperties {
+    $ability: Ability;
     $can: Ability['can'];
     $http: {
       get: (
@@ -20,7 +21,7 @@ declare module 'vue' {
     $icons: Record<string, any>;
     $rtdbBind: (property: string, reference: unknown) => Promise<unknown>;
     $subjects: typeof subjects;
-    $title: string;
+    pageTitle: string;
   }
 }
 

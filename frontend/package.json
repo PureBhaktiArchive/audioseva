@@ -11,6 +11,8 @@
     "test:watch": "vitest --config vitest.config.js",
     "lint": "eslint src",
     "deploy": "firebase deploy --only hosting",
+    "test:e2e": "firebase emulators:exec --config ../firebase.e2e.json --project demo-audioseva-e2e --only auth,database,storage \"npm run test:e2e:browser\"",
+    "test:e2e:browser": "playwright test --config playwright.config.js",
     "test:unit": "npm run test"
   },
   "engines": {
@@ -34,12 +36,13 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.64.1",
+    "@stylistic/eslint-plugin": "6.0.1",
     "@types/bluebird": "3.5.36",
     "@types/lodash": "4.17.14",
     "@types/moment-timezone": "0.5.13",
     "@types/node": "24.19.4",
     "@types/spark-md5": "3.0.2",
-    "@stylistic/eslint-plugin": "6.0.1",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
     "@vitejs/plugin-vue": "6.1.1",
@@ -50,6 +53,7 @@
     "eslint-config-prettier": "10.1.9",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-vue": "10.13.0",
+    "firebase-tools": "15.38.1",
     "globals": "17.15.0",
     "jsdom": "27.3.0",
     "prettier": "3.10.2",

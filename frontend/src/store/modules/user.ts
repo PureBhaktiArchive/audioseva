@@ -5,8 +5,14 @@
 import { subjects } from '@/abilities';
 import { router } from '@/router';
 import { AbilityBuilder, createMongoAbility } from '@casl/ability';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
+import { getAuth, signOut, type User } from 'firebase/auth';
+import {
+  getDatabase,
+  onValue,
+  ref,
+  type DataSnapshot,
+  type Unsubscribe,
+} from 'firebase/database';
 import _ from 'lodash';
 import type { ActionContext } from 'vuex';
 
@@ -15,7 +21,7 @@ export default {
   state: {
     currentUser: null,
     roles: null,
-    metadataCallback: null,
+    metadataUnsubscribe: null,
     metadataTimestamp: null,
   },
   getters: {
@@ -35,7 +41,7 @@ export default {
     },
     metadataRef: (state: any) => {
       return state.currentUser
-        ? firebase.database().ref(`users/${state.currentUser.uid}/refreshTime`)
+        ? ref(getDatabase(), `users/${state.currentUser.uid}/refreshTime`)
         : null;
     },
   },
@@ -46,11 +52,8 @@ export default {
     setUserRoles: (state: any, roles: { [key: string]: any } | null) => {
       state.roles = roles;
     },
-    setMetadataCallback: (
-      state: any,
-      callback: ((snapshot: firebase.database.DataSnapshot) => void) | null
-    ) => {
-      state.metadataCallback = callback;
+    setMetadataUnsubscribe: (state: any, unsubscribe: Unsubscribe | null) => {
+      state.metadataUnsubscribe = unsubscribe;
     },
     setMetadataTimestamp: (state: any, timestamp: number) => {
       state.metadataTimestamp = timestamp;
@@ -58,35 +61,44 @@ export default {
   },
   actions: {
     signOut() {
-      firebase.auth().signOut();
+      return signOut(getAuth());
     },
 
     async handleAuthStateChanged(
       { dispatch, commit, state, getters }: ActionContext<any, any>,
-      user: firebase.User | null
+      { user, initial = false }: { user: User | null; initial?: boolean }
     ) {
       commit('setCurrentUser', user);
 
-      if (state.metadataCallback && getters.metadataRef) {
-        getters.metadataRef.off('value', state.metadataCallback);
-      }
+      state.metadataUnsubscribe?.();
+      commit('setMetadataUnsubscribe', null);
 
       if (!state.currentUser) {
-        commit('setMetadataCallback', null);
         commit('setMetadataTimestamp', null);
-        await router
-          .push({
-            path: '/login',
-            query: { redirect: router.currentRoute.value.fullPath },
-          })
-          .catch(() => {
-            // prevent uncaught promise error
+        if (!initial) {
+          await router.isReady();
+          const currentRoute = router.currentRoute.value;
+          const requiresAuth = currentRoute.matched.some(({ meta }) => {
+            const auth = (meta as any).auth;
+            return auth?.requireAuth || auth?.ability;
           });
+
+          if (requiresAuth) {
+            await router
+              .replace({
+                path: '/login',
+                query: { redirect: currentRoute.fullPath },
+              })
+              .catch(() => {
+                // prevent uncaught promise error
+              });
+          }
+        }
         await dispatch('updateUserRoles');
         return;
       }
 
-      const metadataCallback = (snapshot: firebase.database.DataSnapshot) => {
+      const metadataCallback = (snapshot: DataSnapshot) => {
         const currentTimestamp = state.metadataTimestamp;
         const newTimestamp = snapshot.val();
         commit('setMetadataTimestamp', newTimestamp);
@@ -95,10 +107,9 @@ export default {
         }
         dispatch('updateUserRoles', { forceRefresh: true });
       };
-      commit('setMetadataCallback', metadataCallback);
-      // After setting the callback, it will be called once initially.
-      // So, there is no need to explicitly update roles here.
-      getters.metadataRef.on('value', metadataCallback);
+      const unsubscribe = onValue(getters.metadataRef, metadataCallback);
+      commit('setMetadataUnsubscribe', unsubscribe);
+      if (initial) await dispatch('updateUserRoles');
     },
 
     async updateUserRoles(

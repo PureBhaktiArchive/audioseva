@@ -20,6 +20,16 @@ describe('redirectSections', () => {
       ).toBe(expectedPath);
     }
   );
+
+  it('does not redirect a child route of an activator', () => {
+    expect(
+      redirectSections({
+        fullPath: '/te/tasks',
+        meta: { activator: true },
+        matched: [{ meta: { activator: true } }, { meta: { menuItem: true } }],
+      })
+    ).toBe(true);
+  });
 });
 
 describe('checkAuth', () => {

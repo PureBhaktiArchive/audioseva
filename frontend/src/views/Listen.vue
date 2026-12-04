@@ -2,7 +2,7 @@
 <template>
   <div class="pa-3 listening-page">
     <div class="pb-3">
-      <h3>{{ $title }}</h3>
+      <h3>{{ pageTitle }}</h3>
     </div>
     <h3 class="text-h5 mb-0">Audio Player</h3>
     <v-card color="#d9edf7" class="my-2">
@@ -60,7 +60,7 @@ class ListenAudio extends Vue {
 
   mounted() {
     this.fileName = this.$route.params.fileName;
-    this.$title = `Audio File Name: ${this.fileName.split('.')[0]}`;
+    this.pageTitle = `Audio File Name: ${this.fileName.split('.')[0]}`;
     this.$refs.audioPlayer &&
       this.$refs.audioPlayer.addEventListener('error', this.handleFileError);
   }

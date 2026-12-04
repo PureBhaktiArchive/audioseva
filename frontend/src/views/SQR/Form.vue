@@ -1,7 +1,7 @@
 <template>
   <div>
     <v-container>
-      <h2>{{ $title }}</h2>
+      <h2>{{ pageTitle }}</h2>
     </v-container>
     <div v-if="isLoadingForm" class="d-flex justify-center">
       <v-progress-circular indeterminate />
@@ -114,9 +114,19 @@ import { Component, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 import moment from 'moment';
 import 'moment-timezone/builds/moment-timezone-with-data-10-year-range.min.js';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
-import 'firebase/compat/functions';
+import {
+  equalTo,
+  get,
+  getDatabase,
+  orderByChild,
+  query,
+  ref,
+  remove,
+  serverTimestamp,
+  set,
+  update,
+} from 'firebase/database';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import Fields from '@/components/SQRForm/Fields.vue';
 import CancelListItem from '@/components/SQRForm/CancelListItem.vue';
 import { updateObject, removeObjectKey, getPathAndKey } from '@/utility';
@@ -228,7 +238,7 @@ class Form extends Vue {
     this.destroyFormErrorWatch = this.$watch(
       () => (this.$refs.form as any).errorBag,
       (newFormErrors: { [key: string]: boolean }) => {
-        this.formHasError = Object.values(newFormErrors).some(
+        this.formHasError = Object.values(newFormErrors || {}).some(
           (hasError) => hasError
         );
         if (!this.formHasError) this.showValidationSummary = false;
@@ -262,12 +272,13 @@ class Form extends Vue {
       params: { fileName, token },
     } = this.$route;
     const response = (
-      await firebase
-        .database()
-        .ref(`SQR/allotments`)
-        .orderByChild('token')
-        .equalTo(token)
-        .once('value')
+      await get(
+        query(
+          ref(getDatabase(), 'SQR/allotments'),
+          orderByChild('token'),
+          equalTo(token)
+        )
+      )
     ).val();
     const allotmentStatus = _.get<string>(response, `${fileName}.status`, '');
     this.isMarkedDone = allotmentStatus.toLowerCase() === 'done';
@@ -297,12 +308,13 @@ class Form extends Vue {
     }
 
     const [updateFieldPath] = field.split('.');
-    await firebase
-      .database()
-      .ref(
+    await set(
+      ref(
+        getDatabase(),
         `${this.submissionPath(SubmissionsBranch.DRAFTS)}/${updateFieldPath}`
-      )
-      .set(this.removeId(this.form[updateFieldPath]));
+      ),
+      this.removeId(this.form[updateFieldPath])
+    );
   }
 
   async handleSubmit() {
@@ -331,7 +343,7 @@ class Form extends Vue {
     try {
       await this.$rtdbBind(
         'initialData',
-        firebase.database().ref(this.submissionPath(branch))
+        ref(getDatabase(), this.submissionPath(branch))
       );
       if (
         this.initialData['.value'] !== null ||
@@ -397,7 +409,7 @@ class Form extends Vue {
       this.form = defaultData;
     }
     this.initialData = _.cloneDeep(this.form);
-    this.$nextTick(this.handleFormErrors);
+    this.$nextTick(() => this.handleFormErrors());
   }
 
   async cancelForm() {
@@ -406,30 +418,29 @@ class Form extends Vue {
         params: { fileName, token },
       } = this.$route;
       let showSuccess = true;
-      await firebase
-        .functions()
-        .httpsCallable('SQR-cancelAllotment')({
-          fileName,
-          token,
-          comments: this.cancelComment,
-          // cancel is a number greater than 0 or null
-          reason: this.cancelFields[(this.cancel || 1) - 1].reason,
-        })
-        .catch((e) => {
-          showSuccess = false;
-          this.errorMessage = e.message || 'Error cancelling form.';
-        });
+      await httpsCallable(
+        getFunctions(),
+        'SQR-cancelAllotment'
+      )({
+        fileName,
+        token,
+        comments: this.cancelComment,
+        // cancel is a number greater than 0 or null
+        reason: this.cancelFields[(this.cancel || 1) - 1].reason,
+      }).catch((e) => {
+        showSuccess = false;
+        this.errorMessage = e.message || 'Error cancelling form.';
+      });
       if (!showSuccess) return;
       this.cancelComplete = true;
     }
   }
 
   async saveFormData(data: any, sqrSubmissionBranch: SubmissionsBranch) {
-    const response = await firebase
-      .database()
-      .ref(this.submissionPath(sqrSubmissionBranch))
-      .update(data)
-      .catch(() => 'error');
+    const response = await update(
+      ref(getDatabase(), this.submissionPath(sqrSubmissionBranch)),
+      data
+    ).catch(() => 'error');
     if (response === 'error') this.formState = FormState.ERROR;
     return response;
   }
@@ -443,10 +454,9 @@ class Form extends Vue {
     // check for first time created
     if (this.form.created) return;
     const newFormData = (
-      await firebase
-        .database()
-        .ref(`${this.submissionPath(SubmissionsBranch.DRAFTS)}`)
-        .once('value')
+      await get(
+        ref(getDatabase(), this.submissionPath(SubmissionsBranch.DRAFTS))
+      )
     ).val();
     if (newFormData.created) {
       this.form.created = newFormData.created;
@@ -461,14 +471,15 @@ class Form extends Vue {
     this.cancelAutoSave();
     const data = this.formData;
     this.formState = FormState.SUBMITTING;
-    data.completed =
-      this.form.completed || firebase.database.ServerValue.TIMESTAMP;
+    data.completed = this.form.completed || serverTimestamp();
     const response = await this.saveFormData(data, SubmissionsBranch.COMPLETED);
     if (response === 'error') return;
     if (this.branch === SubmissionsBranch.DRAFTS) {
-      firebase.database().ref(this.submissionPath(this.branch)).remove();
+      remove(ref(getDatabase(), this.submissionPath(this.branch)));
     }
-    this.destroyFormErrorWatch();
+    if (typeof this.destroyFormErrorWatch === 'function') {
+      this.destroyFormErrorWatch();
+    }
     this.submitSuccess = true;
   }
 
@@ -501,9 +512,9 @@ class Form extends Vue {
       ...form,
       soundIssues: this.removeId(soundIssues),
       unwantedParts: this.removeId(unwantedParts),
-      changed: firebase.database.ServerValue.TIMESTAMP,
+      changed: serverTimestamp(),
     };
-    data.created = created || firebase.database.ServerValue.TIMESTAMP;
+    data.created = created || serverTimestamp();
     return data;
   }
 

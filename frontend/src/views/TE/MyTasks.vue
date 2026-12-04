@@ -1,7 +1,7 @@
 <template>
   <div>
     <header>
-      <h1>{{ $title }}</h1>
+      <h1>{{ pageTitle }}</h1>
     </header>
     <v-row>
       <v-col>
@@ -41,8 +41,14 @@
 <script lang="ts">
 import { Component, mixins, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
+import { type User } from 'firebase/auth';
+import {
+  equalTo,
+  getDatabase,
+  orderByChild,
+  query,
+  ref,
+} from 'firebase/database';
 import { mapState } from 'vuex';
 import '@/styles/subtext.css';
 
@@ -75,7 +81,7 @@ class MyTasks extends mixins(TaskMixin) {
   keyColumnSlot = '.key';
 
   tasks: any[] = [];
-  currentUser!: firebase.User;
+  currentUser!: User;
   isLoadingTasks = false;
   headers = [
     { text: 'Task ID', value: '.key', sortable: false },
@@ -113,11 +119,11 @@ class MyTasks extends mixins(TaskMixin) {
   async getTasks() {
     await this.$rtdbBind(
       'tasks',
-      firebase
-        .database()
-        .ref('/TE/tasks')
-        .orderByChild('assignee/emailAddress')
-        .equalTo(this.currentUser.email)
+      query(
+        ref(getDatabase(), '/TE/tasks'),
+        orderByChild('assignee/emailAddress'),
+        equalTo(this.currentUser.email)
+      )
     );
     this.datatableProps.loading = false;
   }

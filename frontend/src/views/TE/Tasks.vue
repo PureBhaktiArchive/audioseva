@@ -1,7 +1,7 @@
 <template>
   <div>
     <header>
-      <h1>{{ $title }}</h1>
+      <h1>{{ pageTitle }}</h1>
     </header>
     <v-row align="end">
       <v-col><v-btn class="ml-0" to="allot">Allot</v-btn></v-col>
@@ -80,9 +80,15 @@ import Resolution from '@/components/TE/Resolution.vue';
 import DateGiven from '@/components/DataTable/TimestampGiven.vue';
 import Assignee from '@/components/Assignee.vue';
 import TaskMixin from '@/components/TE/TaskMixin';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
-import 'firebase/compat/functions';
+import {
+  endAt,
+  getDatabase,
+  limitToLast,
+  orderByKey,
+  query,
+  ref,
+} from 'firebase/database';
+import { type Query } from 'firebase/database';
 
 @Component({
   name: 'Tasks',
@@ -182,15 +188,15 @@ class Tasks extends mixins(TaskMixin) {
   }
 
   async loadNewPage(page: number) {
-    let query: any = firebase.database().ref('/TE/tasks').orderByKey();
+    let taskQuery: Query = query(ref(getDatabase(), '/TE/tasks'), orderByKey());
     const pageKeys = Object.keys(this.pages);
     if (pageKeys.length > 0) {
-      query = query.endAt(_.last(pageKeys));
+      taskQuery = query(taskQuery, endAt(_.last(pageKeys)));
     }
     this.datatableProps.loading = true;
     await this.$rtdbBind(
       'currentPage',
-      query.limitToLast(this.pagination.itemsPerPage + 1)
+      query(taskQuery, limitToLast(this.pagination.itemsPerPage + 1))
     );
     this.pagination.page = page;
     this.paginationHandler();

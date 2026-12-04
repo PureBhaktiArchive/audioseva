@@ -1,17 +1,11 @@
-type RealtimeReference = {
-  key: string | null;
-  off(event: string, callback: (snapshot: any) => void): void;
-  on(
-    event: string,
-    callback: (snapshot: any) => void,
-    errorCallback?: (error: Error) => void
-  ): void;
-};
+import {
+  onValue,
+  type DataSnapshot,
+  type Query,
+  type Unsubscribe,
+} from 'firebase/database';
 
-type FirebaseSubscription = {
-  reference: RealtimeReference;
-  callback: (snapshot: any) => void;
-};
+type FirebaseSubscription = Unsubscribe;
 
 function normalizeSnapshot(snapshot: any, list: boolean) {
   const value = snapshot.val();
@@ -43,11 +37,8 @@ export const firebaseBindings = {
         this.__firebaseSubscriptions = new Map<string, FirebaseSubscription>();
       },
       beforeUnmount(this: any) {
-        for (const {
-          reference,
-          callback,
-        } of this.__firebaseSubscriptions.values()) {
-          reference.off('value', callback);
+        for (const unsubscribe of this.__firebaseSubscriptions.values()) {
+          unsubscribe();
         }
         this.__firebaseSubscriptions.clear();
       },
@@ -56,33 +47,32 @@ export const firebaseBindings = {
     app.config.globalProperties.$rtdbBind = function (
       this: any,
       property: string,
-      reference: RealtimeReference
+      reference: Query
     ) {
       const previous = this.__firebaseSubscriptions.get(property);
-      if (previous) {
-        previous.reference.off('value', previous.callback);
-      }
+      if (previous) previous();
 
       return new Promise((resolve, reject) => {
         let isFirstSnapshot = true;
-        const callback = (snapshot: any) => {
-          const value = normalizeSnapshot(
-            snapshot,
-            Array.isArray(this[property])
-          );
-          this[property] = value;
+        const unsubscribe = onValue(
+          reference,
+          (snapshot: DataSnapshot) => {
+            const value = normalizeSnapshot(
+              snapshot,
+              Array.isArray(this[property])
+            );
+            this[property] = value;
 
-          if (isFirstSnapshot) {
-            isFirstSnapshot = false;
-            resolve(value);
+            if (isFirstSnapshot) {
+              isFirstSnapshot = false;
+              resolve(value);
+            }
+          },
+          (error) => {
+            if (isFirstSnapshot) reject(error);
           }
-        };
-        const errorCallback = (error: Error) => {
-          if (isFirstSnapshot) reject(error);
-        };
-
-        reference.on('value', callback, errorCallback);
-        this.__firebaseSubscriptions.set(property, { reference, callback });
+        );
+        this.__firebaseSubscriptions.set(property, unsubscribe);
       });
     };
   },

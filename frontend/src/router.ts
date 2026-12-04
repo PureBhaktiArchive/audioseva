@@ -257,7 +257,12 @@ export const checkAuth = (to: any) => {
 };
 
 export const redirectSections = (to: any) => {
-  if (!to.meta?.activator) return true;
+  const matchedRoutes = to.matched || [];
+  const targetRoute = matchedRoutes[matchedRoutes.length - 1];
+  const isActivator = targetRoute
+    ? targetRoute.meta?.activator
+    : to.meta?.activator;
+  if (!isActivator) return true;
 
   const activator = getRootRouteChildren().find(
     (route: any) => `/${route.path}` === `${to.fullPath}/`

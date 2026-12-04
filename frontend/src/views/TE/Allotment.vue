@@ -1,6 +1,6 @@
 <template>
   <div>
-    <h1>{{ $title }}</h1>
+    <h1>{{ pageTitle }}</h1>
     <v-form v-if="submissionStatus !== 'complete'" @submit.stop.prevent>
       <!-- Pass in placeholder messages so message slot shows -->
       <assignee-selector
@@ -112,9 +112,15 @@
 
 <script lang="ts">
 import { Component, mixins, Watch, toNative } from 'vue-facing-decorator';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
-import 'firebase/compat/functions';
+import {
+  equalTo,
+  getDatabase,
+  limitToFirst,
+  orderByChild,
+  query,
+  ref,
+} from 'firebase/database';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import _ from 'lodash';
 
 import TaskMixin from '@/components/TE/TaskMixin';
@@ -161,20 +167,21 @@ class Allotment extends mixins(TaskMixin) {
       this.isLoadingAssigneeTasks = true;
       await this.$rtdbBind(
         'assigneeTasks',
-        firebase
-          .database()
-          .ref('/TE/tasks')
-          .orderByChild('assignee/emailAddress')
-          .equalTo(this.allotment.assignee.emailAddress)
+        query(
+          ref(getDatabase(), '/TE/tasks'),
+          orderByChild('assignee/emailAddress'),
+          equalTo(this.allotment.assignee.emailAddress)
+        )
       );
       this.isLoadingAssigneeTasks = false;
     }
   }
 
   async getTrackEditors() {
-    const editors = await firebase
-      .functions()
-      .httpsCallable('User-getAssignees')({
+    const editors = await httpsCallable(
+      getFunctions(),
+      'User-getAssignees'
+    )({
       phase: 'TE',
     });
     this.trackEditors = editors.data;
@@ -191,12 +198,12 @@ class Allotment extends mixins(TaskMixin) {
   async getTasks() {
     await this.$rtdbBind(
       'tasks',
-      firebase
-        .database()
-        .ref('/TE/tasks')
-        .orderByChild('status')
-        .equalTo('Spare')
-        .limitToFirst(50)
+      query(
+        ref(getDatabase(), '/TE/tasks'),
+        orderByChild('status'),
+        equalTo('Spare'),
+        limitToFirst(50)
+      )
     );
     this.isLoadingTasks = false;
   }
@@ -204,9 +211,10 @@ class Allotment extends mixins(TaskMixin) {
   async allot() {
     this.submissionStatus = 'inProgress';
     try {
-      await firebase.functions().httpsCallable('TE-processAllotment')(
-        this.allotment
-      );
+      await httpsCallable(
+        getFunctions(),
+        'TE-processAllotment'
+      )(this.allotment);
       this.submissionStatus = 'complete';
     } catch (error) {
       if (error instanceof Error) {

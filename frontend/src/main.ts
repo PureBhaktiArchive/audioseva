@@ -9,10 +9,8 @@ import { firebaseBindings } from '@/plugins/firebaseBindings';
 import { httpPlugin } from '@/plugins/http';
 import vuetifyOptions, { iconAliases } from '@/vuetifyOptions';
 import { abilitiesPlugin } from '@casl/vue';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
-import 'firebase/compat/database';
-import 'firebase/compat/storage';
+import { initializeFirebase } from '@/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 import { createApp } from 'vue';
 import { createVuetify } from 'vuetify';
 import type { FirebaseOptions } from 'firebase/app';
@@ -41,7 +39,9 @@ function createApplication() {
   app.use(router);
   app.use(store);
   app.use(createVuetify(vuetifyOptions));
-  app.use(abilitiesPlugin, store.getters['user/ability']);
+  app.use(abilitiesPlugin, store.getters['user/ability'], {
+    useGlobalProperties: true,
+  });
   app.use(SubjectsPlugin);
   app.use(firebaseBindings);
   app.use(httpPlugin);
@@ -51,14 +51,14 @@ function createApplication() {
     data() {
       const optionTitle = (this.$options as any).title;
       return {
-        $title:
+        pageTitle:
           typeof optionTitle === 'function'
             ? optionTitle(this)
             : optionTitle || '',
       };
     },
     watch: {
-      $title(title: string) {
+      pageTitle(title: string) {
         if (title) {
           document.title =
             title === 'Home' ? 'Audio Seva' : `${title} | Audio Seva`;
@@ -70,15 +70,33 @@ function createApplication() {
   return app;
 }
 
-getFirebaseConfig().then((config) => {
-  firebase.initializeApp(config);
-  firebase.auth().onAuthStateChanged(async (user) => {
-    await store.dispatch('user/handleAuthStateChanged', user);
+getFirebaseConfig().then(async (config) => {
+  const { auth } = initializeFirebase(
+    config,
+    import.meta.env.DEV &&
+      import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true'
+  );
+
+  let isInitialAuthState = true;
+  let resolveInitialAuthState!: () => void;
+  const initialAuthStateReady = new Promise<void>((resolve) => {
+    resolveInitialAuthState = resolve;
   });
 
-  const app = createApplication();
-  const unsubscribe = firebase.auth().onAuthStateChanged(() => {
-    app.mount('#app');
-    unsubscribe();
+  onAuthStateChanged(auth, (user) => {
+    const isInitialState = isInitialAuthState;
+    isInitialAuthState = false;
+    void store
+      .dispatch('user/handleAuthStateChanged', {
+        user,
+        initial: isInitialState,
+      })
+      .catch((error) => console.error(error))
+      .finally(() => {
+        if (isInitialState) resolveInitialAuthState();
+      });
   });
+
+  await initialAuthStateReady;
+  createApplication().mount('#app');
 });

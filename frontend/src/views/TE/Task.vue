@@ -233,9 +233,9 @@
 <script lang="ts">
 import { Component, mixins, Watch, toNative } from 'vue-facing-decorator';
 import { mapState } from 'vuex';
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/database';
-import 'firebase/compat/functions';
+import { type User } from 'firebase/auth';
+import { getDatabase, ref, serverTimestamp, update } from 'firebase/database';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import _ from 'lodash';
 import TaskDefinition from '@/components/TE/TaskDefinition.vue';
 import TaskMixin from '@/components/TE/TaskMixin';
@@ -268,7 +268,7 @@ class Task extends mixins(TaskMixin, FormatTime) {
   approveConfirmation = false;
   disapproveConfirmation = false;
 
-  currentUser!: firebase.User;
+  currentUser!: User;
 
   async mounted() {
     this.getTask();
@@ -278,7 +278,7 @@ class Task extends mixins(TaskMixin, FormatTime) {
     try {
       await this.$rtdbBind(
         'task',
-        firebase.database().ref(`/TE/tasks/${this.$route.params.taskId}`)
+        ref(getDatabase(), `/TE/tasks/${this.$route.params.taskId}`)
       );
       this.state = State.LOADED;
     } catch (_e) {
@@ -288,7 +288,10 @@ class Task extends mixins(TaskMixin, FormatTime) {
 
   async onCancelClick() {
     try {
-      await firebase.functions().httpsCallable('TE-cancelAllotment')({
+      await httpsCallable(
+        getFunctions(),
+        'TE-cancelAllotment'
+      )({
         taskId: this.task['.key'],
       });
       this.task = _.merge({}, this.task, this.cancelData());
@@ -316,18 +319,15 @@ class Task extends mixins(TaskMixin, FormatTime) {
     this.$nextTick(async () => {
       if ((this.$refs as any).form[0].validate()) {
         const versionToUpdate = `/TE/tasks/${this.$route.params.taskId}/versions/${versionKey}/resolution`;
-        await firebase
-          .database()
-          .ref(versionToUpdate)
-          .update({
-            ...this.form,
-            author: {
-              uid: this.currentUser.uid,
-              name: this.currentUser.displayName,
-              emailAddress: this.currentUser.email,
-            },
-            timestamp: firebase.database.ServerValue.TIMESTAMP,
-          });
+        await update(ref(getDatabase(), versionToUpdate), {
+          ...this.form,
+          author: {
+            uid: this.currentUser.uid,
+            name: this.currentUser.displayName,
+            emailAddress: this.currentUser.email,
+          },
+          timestamp: serverTimestamp(),
+        });
       }
     });
   }

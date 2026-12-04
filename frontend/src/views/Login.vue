@@ -15,8 +15,7 @@
 </template>
 
 <script>
-import firebase from 'firebase/compat/app';
-import 'firebase/compat/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 export default {
   name: 'LoginView',
@@ -31,9 +30,7 @@ export default {
       this.isSigningIn = true;
 
       try {
-        await firebase
-          .auth()
-          .signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        await signInWithPopup(getAuth(), new GoogleAuthProvider());
         await this.$router.replace(
           typeof this.$route.query.redirect === 'string'
             ? this.$route.query.redirect
