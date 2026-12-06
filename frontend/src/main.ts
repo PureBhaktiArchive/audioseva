@@ -6,7 +6,6 @@ import { router } from '@/router';
 import { SubjectsPlugin } from '@/abilities';
 import { store } from '@/store';
 import { firebaseBindings } from '@/plugins/firebaseBindings';
-import { httpPlugin } from '@/plugins/http';
 import vuetifyOptions, { iconAliases } from '@/vuetifyOptions';
 import { abilitiesPlugin } from '@casl/vue';
 import { initializeFirebase } from '@/firebase';
@@ -44,7 +43,6 @@ function createApplication() {
   });
   app.use(SubjectsPlugin);
   app.use(firebaseBindings);
-  app.use(httpPlugin);
 
   app.config.globalProperties.$icons = iconAliases;
   app.mixin({
