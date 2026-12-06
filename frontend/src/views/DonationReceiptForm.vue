@@ -169,7 +169,10 @@ import {
 
 @Component({
   name: 'DonationReceiptForm',
-  title: 'Donation Receipt Form',
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: 'Donation Receipt Form',
+  },
 })
 class DonationForm extends Vue {
   currencies = ['INR', 'USD', 'EUR', 'RUB', 'AUD', 'YEN', 'BRL'];
@@ -189,10 +192,13 @@ class DonationForm extends Vue {
   form = {
     date: new Date().toISOString().substr(0, 10),
     donor: {
+      name: '',
       phoneNumber: '',
+      emailAddress: '',
     },
     sum: {
       currency: 'INR',
+      amount: '',
     },
     collectedBy: '',
     comment: '',
@@ -236,10 +242,13 @@ class DonationForm extends Vue {
       this.form = {
         ...this.form,
         donor: {
+          name: '',
           phoneNumber: '',
+          emailAddress: '',
         },
         sum: {
           currency: 'INR',
+          amount: '',
         },
         comment: '',
       };
@@ -254,7 +263,9 @@ class DonationForm extends Vue {
     if (this.isSubmitting) return;
     this.submissionStatus = '';
     const data = this.getSubmissionData();
-    if ((this.$refs.form as any).validate()) {
+    // VForm.validate() is asynchronous in Vuetify 3+.
+    const { valid } = await (this.$refs.form as any).validate();
+    if (valid) {
       this.isSubmitting = true;
       await set(push(ref(getDatabase(), '/donations/cash')), data).catch(() => {
         this.submissionStatus = 'error';

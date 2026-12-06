@@ -77,7 +77,7 @@
                       :version-id="key"
                       :task-id="$route.params.taskId"
                     >
-                      <span>Version {{ index + 1 }}</span>
+                      <span>Version {{ Number(index) + 1 }}</span>
                     </version-download-link>
                     uploaded
                     <template v-if="version.author">
@@ -136,7 +136,10 @@
             >
               <template #icon>
                 <v-avatar>
-                  <img :src="currentUser.photoURL" alt="user avatar" />
+                  <img
+                    :src="currentUser.photoURL || undefined"
+                    alt="user avatar"
+                  />
                 </v-avatar>
               </template>
               <v-form ref="form">
@@ -232,11 +235,11 @@
 
 <script lang="ts">
 import { Component, mixins, Watch, toNative } from 'vue-facing-decorator';
-import { mapState } from 'vuex';
 import { type User } from 'firebase/auth';
 import { getDatabase, ref, serverTimestamp, update } from 'firebase/database';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import _ from 'lodash';
+import { store } from '@/store';
 import TaskDefinition from '@/components/TE/TaskDefinition.vue';
 import TaskMixin from '@/components/TE/TaskMixin';
 import FormatTime from '@/mixins/FormatTime';
@@ -251,10 +254,10 @@ enum State {
 @Component({
   name: 'Task',
   components: { TaskDefinition, VersionDownloadLink },
-  computed: {
-    ...mapState('user', ['currentUser']),
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: ({ $route }: any) => `Track Editing Task ${$route.params.taskId}`,
   },
-  title: ({ $route }) => `Track Editing Task ${$route.params.taskId}`,
 })
 class Task extends mixins(TaskMixin, FormatTime) {
   task: any = {};
@@ -268,7 +271,12 @@ class Task extends mixins(TaskMixin, FormatTime) {
   approveConfirmation = false;
   disapproveConfirmation = false;
 
-  currentUser!: User;
+  // NOTE: `mapState` must not be passed via the `@Component({ computed })`
+  // option: vue-facing-decorator replaces the whole `computed` section with
+  // it, silently dropping every class getter (`versionsCount`, `fieldRules`).
+  get currentUser(): User {
+    return (store.state as any).user.currentUser as User;
+  }
 
   async mounted() {
     this.getTask();
@@ -309,7 +317,7 @@ class Task extends mixins(TaskMixin, FormatTime) {
     this.rules = this.fieldRules;
   }
 
-  async handleSubmitForm(isApproved = false, versionKey: string) {
+  async handleSubmitForm(isApproved = false, versionKey: string | number) {
     this.form.isApproved = isApproved;
     if (isApproved) {
       this.resetRules();
@@ -317,8 +325,12 @@ class Task extends mixins(TaskMixin, FormatTime) {
       this.activateRules();
     }
     this.$nextTick(async () => {
-      if ((this.$refs as any).form[0].validate()) {
-        const versionToUpdate = `/TE/tasks/${this.$route.params.taskId}/versions/${versionKey}/resolution`;
+      // VForm.validate() is asynchronous in Vuetify 3+.
+      const { valid } = await (this.$refs as any).form[0].validate();
+      if (valid) {
+        const versionToUpdate = `/TE/tasks/${
+          this.$route.params.taskId as string
+        }/versions/${versionKey}/resolution`;
         await update(ref(getDatabase(), versionToUpdate), {
           ...this.form,
           author: {

@@ -29,7 +29,16 @@
     },
     "TE": {
       "tasks": {
-        ".read": true
+        ".read": true,
+        "$task_id": {
+          "versions": {
+            "$version_id": {
+              "resolution": {
+                ".write": "auth != null"
+              }
+            }
+          }
+        }
       }
     }
   }

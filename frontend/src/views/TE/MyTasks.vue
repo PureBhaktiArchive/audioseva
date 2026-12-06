@@ -40,7 +40,6 @@
 
 <script lang="ts">
 import { Component, mixins, toNative } from 'vue-facing-decorator';
-import _ from 'lodash';
 import { type User } from 'firebase/auth';
 import {
   equalTo,
@@ -49,7 +48,7 @@ import {
   query,
   ref,
 } from 'firebase/database';
-import { mapState } from 'vuex';
+import { store } from '@/store';
 import '@/styles/subtext.css';
 
 import DataTable from '@/components/DataTable.vue';
@@ -66,22 +65,21 @@ const ranks: any = {
 
 @Component({
   name: 'MyTasks',
-  computed: {
-    ...mapState('user', ['currentUser']),
-  },
   components: {
     DataTable,
     TimestampGiven,
     Resolution,
     TaskOutput,
   },
-  title: 'My Tasks',
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: 'My Tasks',
+  },
 })
 class MyTasks extends mixins(TaskMixin) {
   keyColumnSlot = '.key';
 
   tasks: any[] = [];
-  currentUser!: User;
   isLoadingTasks = false;
   headers = [
     { text: 'Task ID', value: '.key', sortable: false },
@@ -91,17 +89,25 @@ class MyTasks extends mixins(TaskMixin) {
     { text: 'Resolution', value: 'resolution', sortable: false },
   ];
 
+  // NOTE: `mapState` must not be passed via the `@Component({ computed })`
+  // option: vue-facing-decorator replaces the whole `computed` section with
+  // it, silently dropping every class getter (`activeTasks` here).
+  get currentUser(): User {
+    return (store.state as any).user.currentUser as User;
+  }
+
   datatableProps = {
-    footerProps: {
-      itemsPerPageOptions: [50, 100, 200],
+    // Vuetify 3+ equivalents of the removed `customSort`/`footerProps`:
+    // tasks are ordered by status rank (Given > WIP > Done) and then by the
+    // date given, newest first.
+    sortBy: [
+      { key: 'status', order: 'desc' },
+      { key: 'timestampGiven', order: 'desc' },
+    ],
+    customKeySort: {
+      status: (a: string, b: string) => ranks[a] - ranks[b],
     },
-    customSort: (items: any[]) => {
-      return _.orderBy(
-        items,
-        [(o) => ranks[o.status], 'timestampGiven'],
-        ['desc', 'desc']
-      );
-    },
+    itemsPerPageOptions: [50, 100, 200],
     loading: true,
   };
 

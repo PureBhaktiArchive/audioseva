@@ -49,8 +49,8 @@ class CancelListItem extends Vue {
   rules!: any[];
   @Prop() modelValue!: any;
 
-  handleChange(selected: boolean) {
-    this.$emit('update:selected', selected);
+  handleChange(selected: boolean | null) {
+    this.$emit('update:selected', selected === true);
   }
 
   handleTextChange(text: string) {

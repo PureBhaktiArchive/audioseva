@@ -101,7 +101,10 @@ import { type Query } from 'firebase/database';
     Resolution,
     Assignee,
   },
-  title: 'Track Editing Tasks',
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: 'Track Editing Tasks',
+  },
 })
 class Tasks extends mixins(TaskMixin) {
   keyColumnSlot = '.key';
@@ -191,7 +194,7 @@ class Tasks extends mixins(TaskMixin) {
     let taskQuery: Query = query(ref(getDatabase(), '/TE/tasks'), orderByKey());
     const pageKeys = Object.keys(this.pages);
     if (pageKeys.length > 0) {
-      taskQuery = query(taskQuery, endAt(_.last(pageKeys)));
+      taskQuery = query(taskQuery, endAt(_.last(pageKeys) ?? ''));
     }
     this.datatableProps.loading = true;
     await this.$rtdbBind(

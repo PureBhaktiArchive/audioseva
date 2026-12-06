@@ -16,7 +16,7 @@ function normalizeSnapshot(snapshot: any, list: boolean) {
 
     return Object.entries(value).map(([key, item]) => ({
       '.key': key,
-      ...(item && typeof item === 'object' ? item : { value: item }),
+      ...(item && typeof item === 'object' ? item : { '.value': item }),
     }));
   }
 
@@ -27,7 +27,13 @@ function normalizeSnapshot(snapshot: any, list: boolean) {
     };
   }
 
-  return value;
+  // Mimic vuefire v2 behavior: wrap primitives and missing values so that
+  // consumers can tell "no data at the location" apart from an empty object
+  // by checking the '.value' key.
+  return {
+    '.value': value,
+    '.key': snapshot.key,
+  };
 }
 
 export const firebaseBindings = {

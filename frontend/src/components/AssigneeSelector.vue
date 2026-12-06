@@ -7,9 +7,9 @@
     v-bind="$attrs"
     :loading="loading"
   >
-    <template #selection="{ item, props }">
-      <slot name="selection" v-bind="{ ...props, item: item.raw }">
-        {{ item.raw?.name ?? item.title }}
+    <template #selection="{ item }">
+      <slot name="selection" v-bind="{ item }">
+        {{ getSelectionTitle(item) }}
       </slot>
     </template>
     <template #item="{ props, item }">
@@ -40,6 +40,14 @@ import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 })
 class AssigneeSelector extends Vue {
   @Prop({ default: false }) loading!: boolean;
+
+  getSelectionTitle(item: unknown) {
+    const { name, title } = (item ?? {}) as {
+      name?: string;
+      title?: string;
+    };
+    return name ?? title ?? '';
+  }
 }
 export default toNative(AssigneeSelector);
 </script>

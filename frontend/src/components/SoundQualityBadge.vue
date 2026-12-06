@@ -16,7 +16,7 @@ import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 class SoundQualityBadge extends Vue {
   @Prop() item!: any;
 
-  soundQualityRatingColor = {
+  soundQualityRatingColor: { [key: string]: string } = {
     Bad: 'red',
     Average: 'yellow',
     Good: 'green',

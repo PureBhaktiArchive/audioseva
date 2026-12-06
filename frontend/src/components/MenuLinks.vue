@@ -1,5 +1,5 @@
 <template>
-  <v-list-group>
+  <v-list-group :value="currentPath">
     <template #activator="{ props }">
       <v-list-item
         v-bind="props"

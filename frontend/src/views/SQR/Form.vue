@@ -150,7 +150,11 @@ enum SubmissionsBranch {
 @Component({
   name: 'Form',
   components: { Fields, CancelListItem },
-  title: ({ $route }) => `Sound Quality Report for ${$route.params.fileName}`,
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: ({ $route }: any) =>
+      `Sound Quality Report for ${$route.params.fileName}`,
+  },
 })
 class Form extends Vue {
   /// Adding this property so that the enum would be accessible from the template
@@ -188,7 +192,7 @@ class Form extends Vue {
   ];
   cancel: number | null = null;
   cancelComment = '';
-  cancelCheck = {};
+  cancelCheck: { [key: number]: boolean | undefined } = {};
   form: { [key: string]: any } = {};
   guidelines: any = {};
   isLoadingForm = true;
@@ -235,12 +239,12 @@ class Form extends Vue {
   }
 
   handleFormErrors() {
+    // Vuetify 3+ forms expose the list of invalid fields via `errors`
+    // (`errorBag` no longer exists and `validate()` is asynchronous).
     this.destroyFormErrorWatch = this.$watch(
-      () => (this.$refs.form as any).errorBag,
-      (newFormErrors: { [key: string]: boolean }) => {
-        this.formHasError = Object.values(newFormErrors || {}).some(
-          (hasError) => hasError
-        );
+      () => (this.$refs.form as any)?.errors ?? [],
+      (formErrors: any[]) => {
+        this.formHasError = formErrors.length > 0;
         if (!this.formHasError) this.showValidationSummary = false;
       },
       { deep: true, immediate: true }
@@ -265,7 +269,22 @@ class Form extends Vue {
     }
   }
 
-  debounceUpdateForm = _.debounce(this.updateForm, 150);
+  /// Placeholders: rebound in `created()`, see the comment there.
+  debounceUpdateForm: any = _.debounce(() => {}, 150);
+  debounceSaveDraft: any = _.debounce(() => {}, 3000);
+
+  created() {
+    // Class fields are initialized on a plain class instance, and child input
+    // components invoke `updateForm` as their own method, so the debounced
+    // handlers must be bound to this reactive component instance. Otherwise
+    // `this.form`, `this.formState` and `this.debounceSaveDraft` resolve on
+    // the wrong instance and the autosave breaks.
+    this.debounceUpdateForm = _.debounce(this.updateForm, 150);
+    this.debounceSaveDraft = _.debounce(async () => {
+      if (this.isLoadedFromCompletedBranch) return;
+      await this.saveDraft();
+    }, 3000);
+  }
 
   async validateAllotment() {
     const {
@@ -276,7 +295,7 @@ class Form extends Vue {
         query(
           ref(getDatabase(), 'SQR/allotments'),
           orderByChild('token'),
-          equalTo(token)
+          equalTo(token as string)
         )
       )
     ).val();
@@ -413,7 +432,8 @@ class Form extends Vue {
   }
 
   async cancelForm() {
-    if ((this.$refs as any).form.validate()) {
+    const { valid } = await (this.$refs as any).form.validate();
+    if (valid) {
       const {
         params: { fileName, token },
       } = this.$route;
@@ -464,7 +484,8 @@ class Form extends Vue {
   }
 
   async submitForm() {
-    if (!(this.$refs as any).form.validate()) {
+    const { valid } = await (this.$refs as any).form.validate();
+    if (!valid) {
       this.showValidationSummary = true;
       return;
     }
@@ -482,11 +503,6 @@ class Form extends Vue {
     }
     this.submitSuccess = true;
   }
-
-  debounceSaveDraft: any = _.debounce(async () => {
-    if (this.isLoadedFromCompletedBranch) return;
-    await this.saveDraft();
-  }, 3000);
 
   cancelAutoSave() {
     this.debounceSaveDraft.cancel();

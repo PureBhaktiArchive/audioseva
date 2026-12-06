@@ -14,17 +14,21 @@
 <script lang="ts">
 import { Component, Watch, Vue, toNative } from 'vue-facing-decorator';
 import type { RouteRecordRaw } from 'vue-router';
-import { mapState } from 'vuex';
+import { store } from '@/store';
 import { getHomePageRoutes } from '@/router';
 
 @Component({
   name: 'HomePageButtons',
-  computed: {
-    ...mapState('user', ['roles']),
-  },
 })
 class HomePageButtons extends Vue {
   routeButtons: any[] = [];
+
+  // NOTE: `mapState` must not be passed via the `@Component({ computed })`
+  // option: vue-facing-decorator replaces the whole `computed` section with
+  // it, silently dropping every class getter.
+  get roles() {
+    return (store.state as any).user.roles;
+  }
 
   @Watch('roles', { immediate: true })
   handleUserRoles(newRoles: { [key: string]: any } | null) {
@@ -40,12 +44,13 @@ class HomePageButtons extends Vue {
     };
     routes.forEach((route) => {
       const fullPath = `${parentPath}${route.path}`;
-      if (route.meta?.homePageLink) {
+      const homePageLink = (route.meta as any)?.homePageLink;
+      if (homePageLink) {
         this.routeButtons.push({
-          text: route.meta.homePageLink.text,
+          text: homePageLink.text,
           props: {
             ...defaultButtonProps,
-            ...route.meta.homePageLink.props,
+            ...homePageLink.props,
             to: fullPath,
           },
         });

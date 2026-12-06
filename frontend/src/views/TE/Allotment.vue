@@ -51,7 +51,7 @@
       <template v-if="isLoadingTasks">
         <p>Loading tasks…</p>
       </template>
-      <template v-else-if="tasks.length">
+      <template v-else-if="tasks?.length">
         <template v-for="(groupedTask, name) in groupedTasks" :key="name">
           <template v-for="task in groupedTask" :key="task['.key']">
             <v-row align="start">
@@ -131,7 +131,10 @@ import RestoredChip from '@/components/TE/RestoredChip.vue';
 @Component({
   name: 'Allotment',
   components: { AssigneeSelector, TaskDefinition, RestoredChip },
-  title: 'Track Editing Allotment',
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: 'Track Editing Allotment',
+  },
 })
 class Allotment extends mixins(TaskMixin) {
   allotment: any = Allotment.initialAllotment();

@@ -84,7 +84,7 @@ class DataTable extends Vue {
     return this.headers?.[0]?.value ?? 'id';
   }
 
-  getClasses({ value }: { value: string }, item: any) {
+  getClasses({ value }: IAnyObject, item: any) {
     if (typeof this.classes[value] === 'function') {
       return this.classes[value](value, item);
     }

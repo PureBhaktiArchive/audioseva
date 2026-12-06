@@ -21,7 +21,7 @@
           </template>
         </v-list-item>
       </v-list>
-      <v-list density="compact">
+      <v-list v-model:opened="openedMenuGroups" density="compact">
         <v-divider></v-divider>
         <template v-for="(item, index) in menuItems" :key="index">
           <menu-links
@@ -73,10 +73,9 @@
 <script lang="ts">
 import { Component, Vue, Watch, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
-import { mapState, mapActions } from 'vuex';
-import type { RouteRecordRaw } from 'vue-router';
+import { store } from '@/store';
 import { getMenuItems } from '@/router';
-import MenuLinks from '@/components/MenuLinks';
+import MenuLinks from '@/components/MenuLinks.vue';
 
 const pathMap = {
   cr: 'CR',
@@ -90,25 +89,42 @@ const pathMap = {
   components: {
     MenuLinks,
   },
-  computed: {
-    ...mapState('user', ['currentUser', 'roles']),
-  },
-  methods: {
-    ...mapActions('user', ['signOut']),
-  },
 })
 class MainLayout extends Vue {
   appTitle = 'Audio Seva';
   sidebar = false;
-  menuItems: RouteRecordRaw[] = [];
+  // Route records are accessed loosely (meta is a merge of custom fields).
+  menuItems: any[] = [];
   breadcrumbs: any[] = [];
+  openedMenuGroups: string[] = [];
+
+  // NOTE: `mapState`/`mapActions` must not be passed via the
+  // `@Component({ computed, methods })` option: vue-facing-decorator replaces
+  // the whole `computed` section with it, silently dropping every class getter.
+  get currentUser() {
+    return (store.state as any).user.currentUser;
+  }
+
+  get roles() {
+    return (store.state as any).user.roles;
+  }
+
+  signOut() {
+    return store.dispatch('user/signOut');
+  }
 
   @Watch('roles', { immediate: true })
   handleUserRolesChange(newRoles: { [key: string]: any } | null) {
     if (newRoles) {
       this.menuItems = getMenuItems();
+      // Keep section groups expanded by default (like Vuetify 2 did with
+      // `value: true`), while still letting users collapse them.
+      this.openedMenuGroups = this.menuItems
+        .filter((item: any) => item.meta?.activator)
+        .map((item: any) => item.path.replace(/\/$/, ''));
     } else {
       this.menuItems = [];
+      this.openedMenuGroups = [];
     }
   }
 

@@ -9,7 +9,7 @@
       <v-card-title>
         <audio
           ref="audioPlayer"
-          controls="controls"
+          controls
           :src="audioUrl"
           style="display: block; width: 100%"
         >
@@ -59,7 +59,7 @@ class ListenAudio extends Vue {
   };
 
   mounted() {
-    this.fileName = this.$route.params.fileName;
+    this.fileName = this.$route.params.fileName as string;
     this.pageTitle = `Audio File Name: ${this.fileName.split('.')[0]}`;
     this.$refs.audioPlayer &&
       this.$refs.audioPlayer.addEventListener('error', this.handleFileError);

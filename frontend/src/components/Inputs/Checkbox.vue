@@ -17,7 +17,7 @@ class Checkbox extends mixins(ItemPath) {
   @Prop({ default: () => ({}) })
   fieldProps!: any;
 
-  handleInput(value: string) {
+  handleInput(value: unknown) {
     this.updateForm(this.itemPath, value);
   }
 }

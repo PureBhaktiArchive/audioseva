@@ -99,7 +99,6 @@
 
 <script lang="ts">
 import { Component, mixins, toNative } from 'vue-facing-decorator';
-import { mapState } from 'vuex';
 import * as Spark from 'spark-md5';
 import _ from 'lodash';
 import moment from 'moment';
@@ -116,6 +115,7 @@ import {
 import Pqueue from 'p-queue';
 import BaseTaskMixin from '@/components/TE/BaseTaskMixin';
 import { getFirebaseStorage } from '@/firebase';
+import { store } from '@/store';
 import { getTaskId, getProjectDomain } from '@/utility';
 
 Promise.config({ cancellation: true });
@@ -141,14 +141,13 @@ interface IFileStatus {
 
 @Component({
   name: 'Upload',
-  computed: {
-    ...mapState('user', ['currentUser']),
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: 'Track Editing Upload',
   },
-  title: 'Track Editing Upload',
 })
 class Upload extends mixins(BaseTaskMixin) {
   user: any = null;
-  currentUser!: User;
   files: Map<File, IFileStatus> = new Map();
   totalUploadCount: number = 0;
   completedCount = 0;
@@ -159,6 +158,13 @@ class Upload extends mixins(BaseTaskMixin) {
   maxRetryAttempts = 5;
 
   isDragging = false;
+
+  // NOTE: `mapState` must not be passed via the `@Component({ computed })`
+  // option: vue-facing-decorator replaces the whole `computed` section with
+  // it, silently dropping every class getter.
+  get currentUser(): User {
+    return (store.state as any).user.currentUser as User;
+  }
 
   getFile(file: File): IFileStatus {
     return this.files.get(file) || {};
@@ -297,8 +303,8 @@ class Upload extends mixins(BaseTaskMixin) {
       // The version may be fake (without `uploadPath`)
       if (!version.uploadPath) continue;
       const fileReference = storageRef(this.uploadsBucket, version.uploadPath);
-      const metadata = await getMetadata(fileReference).catch((_e) => 'error');
-      if (metadata === 'error') continue;
+      const metadata = await getMetadata(fileReference).catch(() => null);
+      if (!metadata) continue;
       if (fileHash === metadata.md5Hash) {
         throw new Error(
           `You had uploaded the same file earlier. Version: ${

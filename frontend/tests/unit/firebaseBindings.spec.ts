@@ -38,7 +38,9 @@ describe('firebaseBindings', () => {
 
   it('normalizes list snapshots and adds Firebase keys', async () => {
     mockedOnValue.mockImplementationOnce(((...args: any[]) => {
-      args[1](createSnapshot({ first: { text: 'one' }, second: 'two' }));
+      args[1](
+        createSnapshot({ first: { text: 'one' }, second: 'two', third: null })
+      );
       return vi.fn();
     }) as typeof onValue);
 
@@ -47,10 +49,37 @@ describe('firebaseBindings', () => {
 
     expect(value).toEqual([
       { '.key': 'first', text: 'one' },
-      { '.key': 'second', value: 'two' },
+      { '.key': 'second', '.value': 'two' },
+      { '.key': 'third', '.value': null },
     ]);
     expect((wrapper.vm as any).value).toEqual(value);
     wrapper.unmount();
+  });
+
+  it('wraps missing and primitive values like vuefire did', async () => {
+    const bindObjectWith = async (
+      snapshotValue: unknown,
+      key: string | null
+    ) => {
+      mockedOnValue.mockImplementationOnce(((...args: any[]) => {
+        args[1](createSnapshot(snapshotValue, key));
+        return vi.fn();
+      }) as typeof onValue);
+
+      const wrapper = mountBindingTarget(null);
+      const value = await (wrapper.vm as any).$rtdbBind('value', {} as Query);
+      wrapper.unmount();
+      return value;
+    };
+
+    expect(await bindObjectWith(null, 'token')).toEqual({
+      '.value': null,
+      '.key': 'token',
+    });
+    expect(await bindObjectWith('primitive', 'token')).toEqual({
+      '.value': 'primitive',
+      '.key': 'token',
+    });
   });
 
   it('unsubscribes the previous reference when a property is rebound', async () => {

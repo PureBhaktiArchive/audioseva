@@ -8,7 +8,7 @@
     >
       <template #table-footer>
         <td
-          v-for="(value, key, index) in headers"
+          v-for="(value, index) in headers"
           :key="index"
           :style="{ borderTop: 'double', backgroundColor: 'lightgray' }"
         >

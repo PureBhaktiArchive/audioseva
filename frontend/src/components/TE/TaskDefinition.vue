@@ -23,7 +23,7 @@
       </v-row>
       <v-divider class="mt-2 mb-2"></v-divider>
       <div
-        v-if="item.chunks.length !== index + 1"
+        v-if="item.chunks.length !== Number(index) + 1"
         :style="{ fontSize: '2em', fontWeight: 'bold' }"
       >
         +
