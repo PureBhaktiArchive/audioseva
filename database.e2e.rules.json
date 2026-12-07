@@ -1,0 +1,45 @@
+{
+  "rules": {
+    "quotes": {
+      ".read": true
+    },
+    "users": {
+      "$user_id": {
+        "refreshTime": {
+          ".read": "$user_id == auth.uid"
+        }
+      }
+    },
+    "donations": {
+      "cash": {
+        "$push_id": {
+          ".write": true
+        }
+      }
+    },
+    "SQR": {
+      "allotments": {
+        ".read": true,
+        ".indexOn": ["token"]
+      },
+      "submissions": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "TE": {
+      "tasks": {
+        ".read": true,
+        "$task_id": {
+          "versions": {
+            "$version_id": {
+              "resolution": {
+                ".write": "auth != null"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

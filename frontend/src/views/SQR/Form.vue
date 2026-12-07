@@ -1,7 +1,7 @@
 <template>
   <div>
     <v-container>
-      <h2>{{ $title }}</h2>
+      <h2>{{ pageTitle }}</h2>
     </v-container>
     <div v-if="isLoadingForm" class="d-flex justify-center">
       <v-progress-circular indeterminate />
@@ -17,14 +17,14 @@
       </div>
     </v-container>
     <p
-      class="d-flex justify-center red--text font-weight-bold"
       v-else-if="errorMessage"
+      class="d-flex justify-center text-error font-weight-bold"
     >
       {{ errorMessage }}
     </p>
     <v-form v-else ref="form" @submit.prevent="handleSubmit">
       <v-container>
-        <v-alert type="warning" v-if="finalizedSubmissionError">
+        <v-alert v-if="finalizedSubmissionError" type="warning">
           {{ finalizedSubmissionError }}
         </v-alert>
         <v-row>
@@ -33,28 +33,28 @@
               <cancel-list-item
                 v-for="(cancelField, index) in cancelFields"
                 :key="cancelField.label"
-                @click="handleListClick(index + 1)"
+                v-model:selected="cancelCheck[index + 1]"
+                v-model="cancelComment"
                 no-action
                 class="py-1"
                 v-bind="getCancelListProps(cancelFields[index])"
-                :selected.sync="cancelCheck[index + 1]"
-                v-model="cancelComment"
                 :rules="rules"
                 :disabled="!!finalizedSubmissionError"
+                @click="handleListClick(index + 1)"
               ></cancel-list-item>
             </v-list>
           </v-col>
           <template v-if="!isCancelChecked && Object.keys(form).length">
             <v-col cols="12">
               <h3>A. Audio File Name</h3>
-              <v-text-field disabled :value="$route.params.fileName">
+              <v-text-field disabled :model-value="$route.params.fileName">
               </v-text-field>
             </v-col>
             <fields
               :disabled="!!finalizedSubmissionError"
               :form="form"
-              :updateForm="debounceUpdateForm"
-              :removeField="removeField"
+              :update-form="debounceUpdateForm"
+              :remove-field="removeField"
             ></fields>
             <v-row class="sticky">
               <v-col
@@ -84,8 +84,8 @@
                   Submit
                 </v-btn>
                 <p
-                  :style="{ color: 'red' }"
                   v-if="formHasError && showValidationSummary"
+                  :style="{ color: 'red' }"
                   class="ma-0"
                 >
                   Some fields are not filled properly, see above.
@@ -110,13 +110,23 @@
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 import moment from 'moment';
 import 'moment-timezone/builds/moment-timezone-with-data-10-year-range.min.js';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/functions';
+import {
+  equalTo,
+  get,
+  getDatabase,
+  orderByChild,
+  query,
+  ref,
+  remove,
+  serverTimestamp,
+  set,
+  update,
+} from 'firebase/database';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import Fields from '@/components/SQRForm/Fields.vue';
 import CancelListItem from '@/components/SQRForm/CancelListItem.vue';
 import { updateObject, removeObjectKey, getPathAndKey } from '@/utility';
@@ -140,9 +150,13 @@ enum SubmissionsBranch {
 @Component({
   name: 'Form',
   components: { Fields, CancelListItem },
-  title: ({ $route }) => `Sound Quality Report for ${$route.params.fileName}`,
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: ({ $route }: any) =>
+      `Sound Quality Report for ${$route.params.fileName}`,
+  },
 })
-export default class Form extends Vue {
+class Form extends Vue {
   /// Adding this property so that the enum would be accessible from the template
   FormState = FormState;
   cancelFields = [
@@ -178,7 +192,7 @@ export default class Form extends Vue {
   ];
   cancel: number | null = null;
   cancelComment = '';
-  cancelCheck = {};
+  cancelCheck: { [key: number]: boolean | undefined } = {};
   form: { [key: string]: any } = {};
   guidelines: any = {};
   isLoadingForm = true;
@@ -220,17 +234,17 @@ export default class Form extends Vue {
     this.cancel = this.cancel === cancelField ? null : cancelField;
   }
 
-  getCancelListProps({ reason, ...props }: { [key: string]: any }) {
+  getCancelListProps({ reason: _reason, ...props }: { [key: string]: any }) {
     return props;
   }
 
   handleFormErrors() {
+    // Vuetify 3+ forms expose the list of invalid fields via `errors`
+    // (`errorBag` no longer exists and `validate()` is asynchronous).
     this.destroyFormErrorWatch = this.$watch(
-      () => (this.$refs.form as any).errorBag,
-      (newFormErrors: { [key: string]: boolean }) => {
-        this.formHasError = Object.values(newFormErrors).some(
-          (hasError) => hasError
-        );
+      () => (this.$refs.form as any)?.errors ?? [],
+      (formErrors: any[]) => {
+        this.formHasError = formErrors.length > 0;
         if (!this.formHasError) this.showValidationSummary = false;
       },
       { deep: true, immediate: true }
@@ -255,19 +269,35 @@ export default class Form extends Vue {
     }
   }
 
-  debounceUpdateForm = _.debounce(this.updateForm, 150);
+  /// Placeholders: rebound in `created()`, see the comment there.
+  debounceUpdateForm: any = _.debounce(() => {}, 150);
+  debounceSaveDraft: any = _.debounce(() => {}, 3000);
+
+  created() {
+    // Class fields are initialized on a plain class instance, and child input
+    // components invoke `updateForm` as their own method, so the debounced
+    // handlers must be bound to this reactive component instance. Otherwise
+    // `this.form`, `this.formState` and `this.debounceSaveDraft` resolve on
+    // the wrong instance and the autosave breaks.
+    this.debounceUpdateForm = _.debounce(this.updateForm, 150);
+    this.debounceSaveDraft = _.debounce(async () => {
+      if (this.isLoadedFromCompletedBranch) return;
+      await this.saveDraft();
+    }, 3000);
+  }
 
   async validateAllotment() {
     const {
       params: { fileName, token },
     } = this.$route;
     const response = (
-      await firebase
-        .database()
-        .ref(`SQR/allotments`)
-        .orderByChild('token')
-        .equalTo(token)
-        .once('value')
+      await get(
+        query(
+          ref(getDatabase(), 'SQR/allotments'),
+          orderByChild('token'),
+          equalTo(token as string)
+        )
+      )
     ).val();
     const allotmentStatus = _.get<string>(response, `${fileName}.status`, '');
     this.isMarkedDone = allotmentStatus.toLowerCase() === 'done';
@@ -297,12 +327,13 @@ export default class Form extends Vue {
     }
 
     const [updateFieldPath] = field.split('.');
-    await firebase
-      .database()
-      .ref(
+    await set(
+      ref(
+        getDatabase(),
         `${this.submissionPath(SubmissionsBranch.DRAFTS)}/${updateFieldPath}`
-      )
-      .set(this.removeId(this.form[updateFieldPath]));
+      ),
+      this.removeId(this.form[updateFieldPath])
+    );
   }
 
   async handleSubmit() {
@@ -331,7 +362,7 @@ export default class Form extends Vue {
     try {
       await this.$rtdbBind(
         'initialData',
-        firebase.database().ref(this.submissionPath(branch))
+        ref(getDatabase(), this.submissionPath(branch))
       );
       if (
         this.initialData['.value'] !== null ||
@@ -346,7 +377,7 @@ export default class Form extends Vue {
       } else if (branch === SubmissionsBranch.MIGRATED) {
         this.getSavedData(SubmissionsBranch.DRAFTS);
       }
-    } catch (e) {
+    } catch (_e) {
       this.isLoadingForm = false;
       this.errorMessage = 'Error loading form data.';
     }
@@ -360,7 +391,7 @@ export default class Form extends Vue {
   }
 
   removeId(soundIssuesOrUnwantedParts: Array<any>) {
-    return soundIssuesOrUnwantedParts.map(({ id, ...part }) => part);
+    return soundIssuesOrUnwantedParts.map(({ id: _id, ...part }) => part);
   }
 
   populateForm() {
@@ -370,7 +401,7 @@ export default class Form extends Vue {
       soundIssues: this.addId([{}]),
     };
     if (this.initialData['.value'] !== null) {
-      const { ['.key']: token, ...initialData } = this.initialData;
+      const { ['.key']: _token, ...initialData } = this.initialData;
       if (initialData.changed || initialData.completed) {
         this.formStateMessages[FormState.INITIAL_LOAD] = `${
           initialData.completed ? 'Form was submitted' : 'Last edit was'
@@ -397,39 +428,39 @@ export default class Form extends Vue {
       this.form = defaultData;
     }
     this.initialData = _.cloneDeep(this.form);
-    this.$nextTick(this.handleFormErrors);
+    this.$nextTick(() => this.handleFormErrors());
   }
 
   async cancelForm() {
-    if ((this.$refs as any).form.validate()) {
+    const { valid } = await (this.$refs as any).form.validate();
+    if (valid) {
       const {
         params: { fileName, token },
       } = this.$route;
       let showSuccess = true;
-      await firebase
-        .functions()
-        .httpsCallable('SQR-cancelAllotment')({
-          fileName,
-          token,
-          comments: this.cancelComment,
-          // cancel is a number greater than 0 or null
-          reason: this.cancelFields[(this.cancel || 1) - 1].reason,
-        })
-        .catch((e) => {
-          showSuccess = false;
-          this.errorMessage = e.message || 'Error cancelling form.';
-        });
+      await httpsCallable(
+        getFunctions(),
+        'SQR-cancelAllotment'
+      )({
+        fileName,
+        token,
+        comments: this.cancelComment,
+        // cancel is a number greater than 0 or null
+        reason: this.cancelFields[(this.cancel || 1) - 1].reason,
+      }).catch((e) => {
+        showSuccess = false;
+        this.errorMessage = e.message || 'Error cancelling form.';
+      });
       if (!showSuccess) return;
       this.cancelComplete = true;
     }
   }
 
   async saveFormData(data: any, sqrSubmissionBranch: SubmissionsBranch) {
-    const response = await firebase
-      .database()
-      .ref(this.submissionPath(sqrSubmissionBranch))
-      .update(data)
-      .catch(() => 'error');
+    const response = await update(
+      ref(getDatabase(), this.submissionPath(sqrSubmissionBranch)),
+      data
+    ).catch(() => 'error');
     if (response === 'error') this.formState = FormState.ERROR;
     return response;
   }
@@ -443,39 +474,35 @@ export default class Form extends Vue {
     // check for first time created
     if (this.form.created) return;
     const newFormData = (
-      await firebase
-        .database()
-        .ref(`${this.submissionPath(SubmissionsBranch.DRAFTS)}`)
-        .once('value')
+      await get(
+        ref(getDatabase(), this.submissionPath(SubmissionsBranch.DRAFTS))
+      )
     ).val();
     if (newFormData.created) {
-      this.$set(this.form, 'created', newFormData.created);
+      this.form.created = newFormData.created;
     }
   }
 
   async submitForm() {
-    if (!(this.$refs as any).form.validate()) {
+    const { valid } = await (this.$refs as any).form.validate();
+    if (!valid) {
       this.showValidationSummary = true;
       return;
     }
     this.cancelAutoSave();
     const data = this.formData;
     this.formState = FormState.SUBMITTING;
-    data.completed =
-      this.form.completed || firebase.database.ServerValue.TIMESTAMP;
+    data.completed = this.form.completed || serverTimestamp();
     const response = await this.saveFormData(data, SubmissionsBranch.COMPLETED);
     if (response === 'error') return;
     if (this.branch === SubmissionsBranch.DRAFTS) {
-      firebase.database().ref(this.submissionPath(this.branch)).remove();
+      remove(ref(getDatabase(), this.submissionPath(this.branch)));
     }
-    this.destroyFormErrorWatch();
+    if (typeof this.destroyFormErrorWatch === 'function') {
+      this.destroyFormErrorWatch();
+    }
     this.submitSuccess = true;
   }
-
-  debounceSaveDraft: any = _.debounce(async () => {
-    if (this.isLoadedFromCompletedBranch) return;
-    await this.saveDraft();
-  }, 3000);
 
   cancelAutoSave() {
     this.debounceSaveDraft.cancel();
@@ -491,8 +518,8 @@ export default class Form extends Vue {
   get formData() {
     const {
       created,
-      changed,
-      completed,
+      changed: _changed,
+      completed: _completed,
       soundIssues = [],
       unwantedParts = [],
       ...form
@@ -501,9 +528,9 @@ export default class Form extends Vue {
       ...form,
       soundIssues: this.removeId(soundIssues),
       unwantedParts: this.removeId(unwantedParts),
-      changed: firebase.database.ServerValue.TIMESTAMP,
+      changed: serverTimestamp(),
     };
-    data.created = created || firebase.database.ServerValue.TIMESTAMP;
+    data.created = created || serverTimestamp();
     return data;
   }
 
@@ -523,27 +550,16 @@ export default class Form extends Vue {
     );
   }
 }
+export default toNative(Form);
 </script>
 
 <style scoped>
->>> .v-list__group__header--active {
-  overflow: auto;
-}
-
->>> .v-expansion-panel__header {
-  padding: 0;
-}
-
->>> .v-expansion-panel-header__icon {
-  margin-left: 8px;
-}
-
->>> .cancel-list .v-list-group__header {
+:deep(.cancel-list .v-list-item) {
   padding-left: 0;
   padding-right: 0;
 }
 
->>> .v-card .v-input {
+:deep(.v-card .v-input) {
   padding-top: 0;
   margin-top: 0;
 }
@@ -564,12 +580,8 @@ export default class Form extends Vue {
   padding: 0;
 }
 
->>> .cancel-list .v-list-group__header__append-icon {
+:deep(.cancel-list .v-list-item__append) {
   display: none;
-}
-
->>> .v-expansion-panel:before {
-  box-shadow: none;
 }
 
 .overflow {
@@ -586,7 +598,7 @@ export default class Form extends Vue {
 }
 
 @media screen and (min-width: 1904px) {
-  >>> .justify-xl-evenly {
+  :deep(.justify-xl-evenly) {
     justify-content: space-evenly !important;
   }
 }

@@ -1,43 +1,14 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`MainLayout should render menu items that match claims {"SQR": [Object]} 1`] = `
-Array [
-  Object {
-    "children": Array [
-      Object {
+exports[`MainLayout > renders menu items allowed by the user claims 1`] = `
+[
+  {
+    "children": [
+      {
         "component": [Function],
-        "meta": Object {
-          "auth": Object {
-            "ability": Object {
-              "action": "allot",
-              "subject": "SQR/Tasks",
-            },
-          },
-          "menuItem": true,
-        },
-        "path": "allot",
-      },
-    ],
-    "component": [Function],
-    "meta": Object {
-      "activator": true,
-      "activatorName": "Sound Quality Reporting",
-      "menuIcon": "fas fa-headphones",
-    },
-    "path": "sqr/",
-  },
-]
-`;
-
-exports[`MainLayout should render menu items that match claims {"TE": [Object]} 1`] = `
-Array [
-  Object {
-    "children": Array [
-      Object {
-        "component": [Function],
-        "meta": Object {
-          "auth": Object {
-            "ability": Object {
+        "meta": {
+          "auth": {
+            "ability": {
               "action": "view",
               "subject": "TE/MyTasks",
             },
@@ -47,27 +18,27 @@ Array [
         },
         "path": "my",
       },
-      Object {
+      {
         "component": [Function],
-        "meta": Object {
-          "auth": Object {
-            "ability": Object {
+        "meta": {
+          "auth": {
+            "ability": {
               "action": "upload",
               "subject": "TE/Task",
             },
           },
-          "homePageLink": Object {
+          "homePageLink": {
             "text": "Upload",
           },
           "menuItem": true,
         },
         "path": "upload",
       },
-      Object {
+      {
         "component": [Function],
-        "meta": Object {
-          "auth": Object {
-            "ability": Object {
+        "meta": {
+          "auth": {
+            "ability": {
               "action": "view",
               "subject": "TE/Task",
             },
@@ -78,12 +49,41 @@ Array [
       },
     ],
     "component": [Function],
-    "meta": Object {
+    "meta": {
       "activator": true,
       "activatorName": "Track Editing",
       "menuIcon": "fas fa-cut",
     },
     "path": "te/",
+  },
+]
+`;
+
+exports[`MainLayout > renders menu items allowed by the user claims 2`] = `
+[
+  {
+    "children": [
+      {
+        "component": [Function],
+        "meta": {
+          "auth": {
+            "ability": {
+              "action": "allot",
+              "subject": "SQR/Tasks",
+            },
+          },
+          "menuItem": true,
+        },
+        "path": "allot",
+      },
+    ],
+    "component": [Function],
+    "meta": {
+      "activator": true,
+      "activatorName": "Sound Quality Reporting",
+      "menuIcon": "fas fa-headphones",
+    },
+    "path": "sqr/",
   },
 ]
 `;

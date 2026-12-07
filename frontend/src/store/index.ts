@@ -2,13 +2,10 @@
  * sri sri guru gauranga jayatah
  */
 
-import Vue from 'vue';
-import Vuex from 'vuex';
+import { createStore } from 'vuex';
 import user from './modules/user';
 
-Vue.use(Vuex);
-
-export const store = new Vuex.Store({
+export const store = createStore({
   state: {},
   getters: {},
   mutations: {},

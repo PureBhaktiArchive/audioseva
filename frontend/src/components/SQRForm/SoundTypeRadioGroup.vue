@@ -1,11 +1,15 @@
 <template>
   <v-radio-group
-    :value="selectedField"
+    :model-value="selectedField"
     v-bind="fieldProps"
-    @change="handleRadioSelect"
+    @update:model-value="handleRadioSelect"
   >
-    <template v-for="(field, index) in fields">
-      <div class="other-option" v-if="isOtherOption(field)" :key="index">
+    <template v-for="(field, index) in fields" :key="index">
+      <div
+        v-if="isOtherOption(field)"
+        :key="`${index}-other`"
+        class="other-option"
+      >
         <v-radio
           :disabled="otherField === 0"
           :value="getFieldValue(field)"
@@ -15,25 +19,25 @@
         <v-expand-transition>
           <div v-show="otherField === 0">
             <v-text-field
-              outlined
+              variant="outlined"
               :disabled="fieldProps.disabled"
-              @input="handleTextInput"
-              :value="otherTextField"
+              :model-value="otherTextField"
               placeholder="Other"
               :rules="otherTextFieldRules"
+              @update:model-value="handleTextInput"
             />
           </div>
         </v-expand-transition>
       </div>
-      <v-radio v-else :key="index" :value="getFieldValue(field)">
-        <div v-html="getLabel(field)" slot="label"></div>
+      <v-radio v-else :key="`${index}-option`" :value="getFieldValue(field)">
+        <template #label>{{ getLabel(field) }}</template>
       </v-radio>
     </template>
   </v-radio-group>
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop } from 'vue-property-decorator';
+import { Component, mixins, Prop, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 import ItemPath from '@/mixins/ItemPath';
 import { required } from '@/validation';
@@ -52,7 +56,7 @@ type Field = { label: string; value: string } | string;
 @Component({
   name: 'SoundTypeRadioGroup',
 })
-export default class SoundTypeRadioGroup extends Mixins<ItemPath>(ItemPath) {
+class SoundTypeRadioGroup extends mixins(ItemPath) {
   @Prop({ default: () => ({}) })
   fieldProps!: any;
   @Prop() fields!: Field[];
@@ -111,20 +115,21 @@ export default class SoundTypeRadioGroup extends Mixins<ItemPath>(ItemPath) {
       : [];
   }
 }
+export default toNative(SoundTypeRadioGroup);
 </script>
 
 <style scoped>
->>> .other-option ul.v-expansion-panel {
+:deep(.other-option ul.v-expansion-panel) {
   -webkit-box-shadow: none;
   box-shadow: none;
 }
 
->>> .other-option .v-expansion-panel__header {
+:deep(.other-option .v-expansion-panel__header) {
   padding: 0;
   min-height: auto;
 }
 
->>> .other-option .v-expansion-panel__container {
+:deep(.other-option .v-expansion-panel__container) {
   background-color: rgba(0, 0, 0, 0);
 }
 </style>

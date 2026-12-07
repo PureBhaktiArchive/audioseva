@@ -1,49 +1,47 @@
-/* * sri sri guru gauranga jayatah */
-
 <template>
-  <v-row class="fill-height" align="center" justify="center">
-    <div id="firebaseui-auth-container"></div>
-  </v-row>
+  <v-container class="fill-height d-flex align-center justify-center">
+    <v-card class="pa-6" max-width="420" width="100%">
+      <v-card-title>Sign in to Audio Seva</v-card-title>
+      <v-card-text>
+        <v-alert v-if="errorMessage" type="error" class="mb-4">
+          {{ errorMessage }}
+        </v-alert>
+        <v-btn color="primary" block :loading="isSigningIn" @click="signIn">
+          Continue with Google
+        </v-btn>
+      </v-card-text>
+    </v-card>
+  </v-container>
 </template>
 
 <script>
-import firebase from 'firebase/app';
-import * as firebaseui from 'firebaseui';
+import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 export default {
-  name: 'auth',
+  name: 'LoginView',
   title: 'Login',
   data: () => ({
-    ui: new firebaseui.auth.AuthUI(firebase.auth()),
+    errorMessage: '',
+    isSigningIn: false,
   }),
-  mounted() {
-    const uiConfig = {
-      signInOptions: [firebase.auth.GoogleAuthProvider.PROVIDER_ID],
-      signInFlow: 'popup',
-      callbacks: {
-        signInSuccessWithAuthResult: () => {
-          this.$router.replace(this.$route.query.redirect || '/');
-          return false;
-        },
-      },
-    };
+  methods: {
+    async signIn() {
+      this.errorMessage = '';
+      this.isSigningIn = true;
 
-    this.ui.start('#firebaseui-auth-container', uiConfig);
-  },
-  beforeDestroy() {
-    this.ui.delete();
+      try {
+        await signInWithPopup(getAuth(), new GoogleAuthProvider());
+        await this.$router.replace(
+          typeof this.$route.query.redirect === 'string'
+            ? this.$route.query.redirect
+            : '/'
+        );
+      } catch (error) {
+        this.errorMessage = error.message || 'Unable to sign in.';
+      } finally {
+        this.isSigningIn = false;
+      }
+    },
   },
 };
 </script>
-
-<style>
-@import '../../node_modules/firebaseui/dist/firebaseui.css';
-
-.v-content__wrap .container {
-  height: 100%;
-}
-
-#firebaseui-auth-container ul.firebaseui-idp-list {
-  padding-left: 0;
-}
-</style>

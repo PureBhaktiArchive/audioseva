@@ -1,9 +1,9 @@
 <template>
   <div>
     <v-card
-      class="my-3"
       v-for="(item, index) in items"
       :key="form.soundIssues[item].id"
+      class="my-3"
     >
       <v-card-title>
         <v-row class="justify-xl-evenly" justify="space-between">
@@ -68,14 +68,14 @@
         </v-row>
       </v-card-title>
     </v-card>
-    <v-btn class="ma-0" color="success" @click="addField" :disabled="disabled">
+    <v-btn class="ma-0" color="success" :disabled="disabled" @click="addField">
       Add Sound Issue
     </v-btn>
   </div>
 </template>
 
 <script lang="ts">
-import { Component, Mixins } from 'vue-property-decorator';
+import { Component, mixins, toNative } from 'vue-facing-decorator';
 import TextField from '@/components/Inputs/TextField.vue';
 import TextArea from '@/components/Inputs/TextArea.vue';
 import DeleteButton from '@/components/SQRForm/DeleteButton.vue';
@@ -94,9 +94,7 @@ import _ from 'lodash';
     TextField,
   },
 })
-export default class SoundIssues extends Mixins<SoundIssuesMixin>(
-  SoundIssuesMixin
-) {
+class SoundIssues extends mixins(SoundIssuesMixin) {
   updatePath = 'soundIssues';
 
   formProps = {
@@ -147,6 +145,7 @@ export default class SoundIssues extends Mixins<SoundIssuesMixin>(
     ].map((header: any) => ({ ...header, sortable: false }));
   }
 }
+export default toNative(SoundIssues);
 </script>
 
 <style></style>

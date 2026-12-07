@@ -1,9 +1,9 @@
 <template>
   <div>
     <v-btn
-      class="mx-2"
-      :key="`${button.text}-${index}`"
       v-for="(button, index) in routeButtons"
+      :key="`${button.text}-${index}`"
+      class="mx-2"
       v-bind="button.props"
     >
       {{ button.text }}
@@ -12,19 +12,23 @@
 </template>
 
 <script lang="ts">
-import { Component, Watch, Vue } from 'vue-property-decorator';
-import { RouteConfig } from 'vue-router';
-import { mapState } from 'vuex';
+import { Component, Watch, Vue, toNative } from 'vue-facing-decorator';
+import type { RouteRecordRaw } from 'vue-router';
+import { store } from '@/store';
 import { getHomePageRoutes } from '@/router';
 
 @Component({
   name: 'HomePageButtons',
-  computed: {
-    ...mapState('user', ['roles']),
-  },
 })
-export default class HomePageButtons extends Vue {
+class HomePageButtons extends Vue {
   routeButtons: any[] = [];
+
+  // NOTE: `mapState` must not be passed via the `@Component({ computed })`
+  // option: vue-facing-decorator replaces the whole `computed` section with
+  // it, silently dropping every class getter.
+  get roles() {
+    return (store.state as any).user.roles;
+  }
 
   @Watch('roles', { immediate: true })
   handleUserRoles(newRoles: { [key: string]: any } | null) {
@@ -34,18 +38,19 @@ export default class HomePageButtons extends Vue {
     }
   }
 
-  makeButtons(routes: RouteConfig[], parentPath: string = '/') {
+  makeButtons(routes: RouteRecordRaw[], parentPath: string = '/') {
     const defaultButtonProps = {
       color: 'primary',
     };
     routes.forEach((route) => {
       const fullPath = `${parentPath}${route.path}`;
-      if (route.meta?.homePageLink) {
+      const homePageLink = (route.meta as any)?.homePageLink;
+      if (homePageLink) {
         this.routeButtons.push({
-          text: route.meta.homePageLink.text,
+          text: homePageLink.text,
           props: {
             ...defaultButtonProps,
-            ...route.meta.homePageLink.props,
+            ...homePageLink.props,
             to: fullPath,
           },
         });
@@ -56,6 +61,7 @@ export default class HomePageButtons extends Vue {
     });
   }
 }
+export default toNative(HomePageButtons);
 </script>
 
 <style scoped></style>

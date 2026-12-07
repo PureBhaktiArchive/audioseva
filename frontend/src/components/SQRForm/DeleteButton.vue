@@ -1,19 +1,19 @@
 <template>
   <v-icon
-    v-text="'$vuetify.icons.delete'"
+    :icon="$icons.delete"
     color="error"
     v-bind="buttonProps"
     @click="handleDelete"
-  ></v-icon>
+  />
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'DeleteButton',
 })
-export default class Button extends Vue {
+class Button extends Vue {
   @Prop() buttonProps!: any;
   @Prop() item!: any;
   @Prop() updatePath!: string;
@@ -24,6 +24,7 @@ export default class Button extends Vue {
     this.removeField(`${this.updatePath}.${this.item}`);
   }
 }
+export default toNative(Button);
 </script>
 
 <style scoped></style>

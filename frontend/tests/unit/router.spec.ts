@@ -3,51 +3,46 @@ import { checkAuth, redirectSections } from '@/router';
 import { mockClaims } from './helpers';
 
 describe('redirectSections', () => {
-  let to: any;
-  const from: any = {};
-  let next: any;
-
-  beforeEach(() => {
-    next = jest.fn();
-  });
-
   test.each`
-    claims                           | toProps                | expectedPath
-    ${{ TE: { editor: true } }}      | ${{ fullPath: '/te' }} | ${'/te/my'}
-    ${{ TE: { coordinator: true } }} | ${{ fullPath: '/te' }} | ${'/te/tasks'}
+    claims                           | fullPath | expectedPath
+    ${{ TE: { editor: true } }}      | ${'/te'} | ${'/te/my'}
+    ${{ TE: { coordinator: true } }} | ${'/te'} | ${'/te/tasks'}
   `(
-    'should redirect to first available child route that matches claims $claims',
-    async ({ claims, expectedPath, toProps: { fullPath } }) => {
+    'redirects to the first child route allowed by claims $claims',
+    async ({ claims, expectedPath, fullPath }) => {
       await mockClaims(claims);
-      to = {
-        fullPath: fullPath,
-        meta: {
-          activator: true,
-        },
-      };
-      await redirectSections(to, from, next);
-      expect(next).toHaveBeenCalledWith(expectedPath);
+
+      expect(
+        redirectSections({
+          fullPath,
+          meta: { activator: true },
+        })
+      ).toBe(expectedPath);
     }
   );
+
+  it('does not redirect a child route of an activator', () => {
+    expect(
+      redirectSections({
+        fullPath: '/te/tasks',
+        meta: { activator: true },
+        matched: [{ meta: { activator: true } }, { meta: { menuItem: true } }],
+      })
+    ).toBe(true);
+  });
 });
 
 describe('checkAuth', () => {
-  let to: any;
-  const from: any = {};
-  let next: any;
-  let handleClaims: any;
-
-  beforeEach(() => {
-    next = jest.fn();
-  });
+  let handleClaims: (() => Promise<void>) | undefined;
 
   afterEach(async () => {
-    handleClaims && (await handleClaims());
+    await handleClaims?.();
+    handleClaims = undefined;
   });
 
-  it('should redirect to login when ability and no current user', async () => {
+  it('redirects to login when the user has no required ability', async () => {
     await mockClaims();
-    to = {
+    const to = {
       fullPath: '/te/tasks',
       matched: [
         {},
@@ -58,79 +53,70 @@ describe('checkAuth', () => {
         },
       ],
     };
-    await checkAuth(to, from, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith({
+
+    expect(await checkAuth(to)).toEqual({
       path: '/login',
       query: { redirect: to.fullPath },
     });
   });
 
-  it('should redirect to / if guestOnly and currentUser', async () => {
+  it('redirects signed-in users away from guest-only routes', async () => {
     handleClaims = await mockClaims({ SQR: { coordinator: true } });
-    to = {
+    const to = {
       matched: [{ meta: { auth: { guestOnly: true } } }],
     };
-    await checkAuth(to, from, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith('/');
+
+    expect(await checkAuth(to)).toBe('/');
   });
 
-  it('should redirect to /login if requireAuth and no currentUser', async () => {
+  it('redirects to login when auth is required', async () => {
     await mockClaims();
-    to = {
+    const to = {
       fullPath: '/sqr',
       matched: [{ meta: { auth: { requireAuth: true } } }],
     };
-    await checkAuth(to, from, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith({
+
+    expect(await checkAuth(to)).toEqual({
       path: '/login',
       query: { redirect: to.fullPath },
     });
   });
 
-  it('should allow route with no auth meta', async () => {
-    to = {
-      matched: [{ meta: {} }],
-    };
-    await checkAuth(to, from, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith();
+  it('allows routes without auth metadata', async () => {
+    expect(await checkAuth({ matched: [{ meta: {} }] })).toBe(true);
   });
 
-  it('should not redirect on correct claims', async () => {
+  it('allows routes when the user has the required ability', async () => {
     handleClaims = await mockClaims({ TE: { editor: true } });
-
-    to = {
+    const to = {
       matched: [
         {
           meta: {
-            auth: { ability: { action: 'view', subject: subjects.TE.myTasks } },
+            auth: {
+              ability: { action: 'view', subject: subjects.TE.myTasks },
+            },
           },
         },
       ],
     };
-    await checkAuth(to, from, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith();
+
+    expect(await checkAuth(to)).toBe(true);
   });
 
-  it('should redirect to / on bad custom claims', async () => {
+  it('redirects to home when the user has insufficient claims', async () => {
     handleClaims = await mockClaims({ SQR: { checker: true } });
-    to = {
+    const to = {
       matched: [
         {
           meta: {
-            auth: { ability: { action: 'view', subject: subjects.TE.task } },
+            auth: {
+              ability: { action: 'view', subject: subjects.TE.task },
+            },
           },
         },
       ],
     };
-    const from: any = {};
-    const next: any = jest.fn();
-    await checkAuth(to, from, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith('/');
+
+    expect(await checkAuth(to)).toBe('/');
   });
 });
