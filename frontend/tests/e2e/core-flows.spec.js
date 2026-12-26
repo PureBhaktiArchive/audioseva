@@ -147,6 +147,9 @@ test('donation receipt form rejects an empty submission', async ({ page }) => {
 test('SQR form loads its allotment and submits a report to RTDB', async ({
   page,
 }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
   const fileName = 'DIGI01-001-1';
   const token = 'sqr-e2e-token';
   const seedResponse = await page.request.put(
@@ -166,6 +169,14 @@ test('SQR form loads its allotment and submits a report to RTDB', async ({
                 completed: 1,
                 comments: 'Existing report',
                 soundQualityRating: 'Good',
+                soundIssues: [
+                  {
+                    beginning: '00:10',
+                    ending: '00:20',
+                    type: 'Background noise',
+                    description: 'Background hum',
+                  },
+                ],
               },
             },
           },
@@ -182,6 +193,17 @@ test('SQR form loads its allotment and submits a report to RTDB', async ({
       name: `Sound Quality Report for ${fileName}`,
     })
   ).toBeVisible();
+  // Regression check: sound issue fields must propagate updateForm both when
+  // a saved type is restored on mount and when Beginning is edited.
+  await expect(
+    page.getByRole('radio', { name: 'Background noise', exact: true })
+  ).toBeChecked();
+  await expect(page.getByLabel('Beginning', { exact: true })).toHaveValue(
+    '00:10'
+  );
+  await page.getByLabel('Beginning', { exact: true }).fill('00:15');
+  // The form state is updated through a debounced handler.
+  await page.waitForTimeout(400);
   await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
   await page.getByRole('button', { name: 'Submit' }).click();
 
@@ -198,8 +220,17 @@ test('SQR form loads its allotment and submits a report to RTDB', async ({
   expect(submission).toMatchObject({
     comments: 'Existing report',
     soundQualityRating: 'Good',
+    soundIssues: [
+      {
+        beginning: '00:15',
+        ending: '00:20',
+        type: 'Background noise',
+        description: 'Background hum',
+      },
+    ],
   });
   expect(submission.changed).toEqual(expect.any(Number));
+  expect(pageErrors).toEqual([]);
 });
 
 test('SQR form for a fresh allotment loads an empty form and validates input', async ({

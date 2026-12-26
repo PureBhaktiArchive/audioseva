@@ -10,7 +10,7 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "test": "vitest run --config vitest.config.js",
     "test:watch": "vitest --config vitest.config.js",
-    "lint": "eslint src",
+    "lint": "eslint src tests",
     "deploy": "firebase deploy --only hosting",
     "test:e2e": "firebase emulators:exec --config ../firebase.e2e.json --project demo-audioseva-e2e --only auth,database,storage \"npm run test:e2e:browser\"",
     "test:e2e:browser": "playwright test --config playwright.config.js",
@@ -38,7 +38,6 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
-    "@stylistic/eslint-plugin": "6.0.1",
     "@types/bluebird": "3.5.36",
     "@types/lodash": "4.17.14",
     "@types/moment-timezone": "0.5.13",

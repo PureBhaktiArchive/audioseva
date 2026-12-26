@@ -19,7 +19,7 @@ const typescriptRules = {
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**', 'migration-spike/**'],
+    ignores: ['dist/**', 'node_modules/**'],
   },
   eslint.configs.recommended,
   ...vue.configs['flat/recommended'],
@@ -29,6 +29,28 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
+      },
+    },
+  },
+  {
+    files: ['tests/unit/**/*.{js,ts}'],
+    languageOptions: {
+      globals: {
+        ...globals.vitest,
+      },
+    },
+  },
+  {
+    files: ['tests/e2e/**/*.{js,ts}'],
+    languageOptions: {
+      globals: {
+        describe: 'readonly',
+        test: 'readonly',
+        expect: 'readonly',
+        beforeAll: 'readonly',
+        afterAll: 'readonly',
+        beforeEach: 'readonly',
+        afterEach: 'readonly',
       },
     },
   },
