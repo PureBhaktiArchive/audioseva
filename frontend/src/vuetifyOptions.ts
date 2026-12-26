@@ -15,6 +15,9 @@ export const iconAliases = {
 };
 
 export default {
+  defaults: {
+    VChip: { variant: 'flat' },
+  },
   icons: {
     defaultSet: 'fa',
     aliases: iconAliases,

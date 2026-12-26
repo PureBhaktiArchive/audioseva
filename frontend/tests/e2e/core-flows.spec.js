@@ -707,6 +707,103 @@ test('TE coordinator sees consistent task history layout', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test('TE allotment has full navigation labels and readable status chips', async ({
+  page,
+}) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.route('**/User-getAssignees', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: [
+          {
+            id: 'editor@example.test',
+            emailAddress: 'editor@example.test',
+            name: 'E2E Editor',
+            languages: ['English'],
+          },
+        ],
+      }),
+    })
+  );
+
+  await page.goto('/login');
+  await page.evaluate(
+    async (customToken) => {
+      const { signInWithE2eToken } =
+        await import('/tests/e2e/firebase-auth-helper.js');
+      await signInWithE2eToken(customToken);
+    },
+    makeCustomToken('e2e-allotment-coordinator', {
+      roles: { TE: { coordinator: true }, SQR: { coordinator: true } },
+    })
+  );
+
+  await page.goto('/te/allot');
+  await expect(
+    page.getByRole('heading', { name: 'Track Editing Allotment' })
+  ).toBeVisible();
+
+  const groupTitles = page.locator(
+    '.v-navigation-drawer .v-list-group__header .v-list-item-title'
+  );
+  await expect(
+    groupTitles.filter({ hasText: 'Sound Quality Reporting' })
+  ).toBeVisible();
+  const groupTitleInfo = await groupTitles.evaluateAll((elements) =>
+    elements.map((element) => ({
+      text: element.textContent.trim(),
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }))
+  );
+  expect(groupTitleInfo.map(({ text }) => text)).toContain(
+    'Sound Quality Reporting'
+  );
+  for (const info of groupTitleInfo) {
+    expect(info.scrollWidth).toBeLessThanOrEqual(info.clientWidth);
+  }
+
+  const logoutButton = page
+    .locator('.v-navigation-drawer .v-list-item')
+    .first()
+    .locator('button');
+  await expect(logoutButton).toBeVisible();
+  expect(
+    await logoutButton.evaluate(
+      (element) => getComputedStyle(element).backgroundColor
+    )
+  ).toBe('rgba(0, 0, 0, 0)');
+
+  await page.getByRole('combobox', { name: 'Select an assignee' }).click();
+  await page.getByText('E2E Editor', { exact: true }).last().click();
+
+  const chips = page.locator('.v-autocomplete .v-chip');
+  await expect(chips).toHaveCount(2);
+  const chipInfo = await chips.evaluateAll((elements) =>
+    elements.map((element) => ({
+      text: element.textContent.replace(/\s+/g, ' ').trim(),
+      className: element.className,
+      background: getComputedStyle(element).backgroundColor,
+      color: getComputedStyle(element).color,
+    }))
+  );
+  const givenChip = chipInfo.find(({ text }) => text.startsWith('Given'));
+  const wipChip = chipInfo.find(({ text }) => text.startsWith('WIP'));
+  expect(givenChip.background).toBe('rgb(217, 233, 255)');
+  expect(wipChip.background).toBe('rgb(245, 245, 220)');
+  for (const chip of [givenChip, wipChip]) {
+    expect(chip.className).toContain('v-chip--variant-flat');
+    const [r, g, b] = chip.color.match(/\d+/g).slice(0, 3).map(Number);
+    expect((r + g + b) / 3).toBeLessThan(128);
+  }
+
+  expect(pageErrors).toEqual([]);
+});
+
 test('TE checker uploads a valid task file to Storage', async ({ page }) => {
   const taskId = 'E2E-001-1';
   const seedResponse = await page.request.put(

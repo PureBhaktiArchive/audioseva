@@ -16,12 +16,13 @@
             <v-btn
               color="rgba(0, 0, 0, 0.87)"
               icon="fas fa-sign-out-alt"
+              variant="text"
               @click="signOut"
             />
           </template>
         </v-list-item>
       </v-list>
-      <v-list v-model:opened="openedMenuGroups" density="compact">
+      <v-list v-model:opened="openedMenuGroups" density="compact" nav>
         <v-divider></v-divider>
         <template v-for="(item, index) in menuItems" :key="index">
           <menu-links
