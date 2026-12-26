@@ -1,3 +1,7 @@
+.v-btn {
+  text-transform: uppercase;
+}
+
 .v-input--checkbox .v-label {
   user-select: text;
 }

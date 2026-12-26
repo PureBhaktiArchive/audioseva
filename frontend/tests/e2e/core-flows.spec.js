@@ -23,6 +23,20 @@ function makeCustomToken(uid, claims) {
   ].join('.');
 }
 
+async function getComputedColor(page, className, property = 'backgroundColor') {
+  return page.evaluate(
+    ({ className, property }) => {
+      const probe = document.createElement('div');
+      probe.className = className;
+      document.body.appendChild(probe);
+      const color = getComputedStyle(probe)[property];
+      probe.remove();
+      return color;
+    },
+    { className, property }
+  );
+}
+
 test('protected route redirects to sign-in and RTDB quotes load', async ({
   page,
 }) => {
@@ -425,6 +439,270 @@ test('TE checker resolves task versions and missing tasks are handled', async ({
       isApproved: false,
       feedback: 'Please fix the beginning.',
     });
+
+  expect(pageErrors).toEqual([]);
+});
+
+test('TE coordinator sees consistent task history layout', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  const taskId = 'E2E-003-1';
+  const seedResponse = await page.request.put(
+    `http://127.0.0.1:9000/TE/tasks/${taskId}.json?ns=${databaseNamespace}`,
+    {
+      headers: { Authorization: 'Bearer owner' },
+      data: {
+        status: 'WIP',
+        timestampGiven: 1585742400000,
+        assignee: {
+          name: 'E2E Editor With A Very Long Display Name',
+          emailAddress: 'track-editor-with-a-long-email-address@example.test',
+        },
+        versions: {
+          v1: {
+            uploadPath: 'e2e-editor/1/task.flac',
+            timestamp: 1585746000000,
+            author: { name: 'E2E Editor' },
+            resolution: {
+              isApproved: false,
+              feedback: 'Please fix the beginning.',
+              author: { name: 'E2E Checker' },
+              timestamp: 1585749600000,
+            },
+          },
+          v2: {
+            uploadPath: 'e2e-editor/2/task.flac',
+            timestamp: 1585753200000,
+            author: { name: 'E2E Editor' },
+            resolution: {
+              isApproved: true,
+              author: { name: 'E2E Checker' },
+              timestamp: 1585756800000,
+            },
+          },
+        },
+      },
+    }
+  );
+  expect(seedResponse.ok()).toBe(true);
+
+  await page.goto('/login');
+  await page.evaluate(
+    async (customToken) => {
+      const { signInWithE2eToken } =
+        await import('/tests/e2e/firebase-auth-helper.js');
+      await signInWithE2eToken(customToken);
+    },
+    makeCustomToken('e2e-te-coordinator', {
+      roles: { TE: { coordinator: true } },
+    })
+  );
+
+  await page.goto(`/te/tasks/${taskId}`);
+  await expect(
+    page.getByRole('heading', { name: `Track Editing Task ${taskId}` })
+  ).toBeVisible();
+
+  const primaryColor = await getComputedColor(page, 'bg-primary');
+  const greenColor = await getComputedColor(page, 'bg-green');
+  const redColor = await getComputedColor(page, 'bg-red');
+  const whiteColor = await getComputedColor(page, 'text-white', 'color');
+
+  const dots = page.locator('.v-timeline-divider__inner-dot');
+  await expect(dots).toHaveCount(5);
+  const dotInfo = await dots.evaluateAll((elements) =>
+    elements.map((element) => {
+      const icon = element.querySelector('.v-icon');
+      const rect = element.getBoundingClientRect();
+      return {
+        background: getComputedStyle(element).backgroundColor,
+        iconClass: icon?.className ?? '',
+        iconColor: icon ? getComputedStyle(icon).color : null,
+        iconWidth: icon ? icon.getBoundingClientRect().width : 0,
+        rect: { left: rect.left, right: rect.right, width: rect.width },
+      };
+    })
+  );
+  expect(dotInfo.map(({ background }) => background)).toEqual([
+    primaryColor,
+    primaryColor,
+    redColor,
+    primaryColor,
+    greenColor,
+  ]);
+  const expectedIconClasses = [
+    'fa-paper-plane',
+    'fa-upload',
+    'fa-undo',
+    'fa-upload',
+    'fa-check',
+  ];
+  dotInfo.forEach((dot, index) => {
+    expect(dot.iconClass).toContain(expectedIconClasses[index]);
+    expect(dot.iconColor).toBe(whiteColor);
+    expect(dot.iconWidth).toBeGreaterThan(0);
+  });
+
+  const timelineBox = await page.locator('.v-timeline').boundingBox();
+  const containerBox = await page
+    .locator('.v-main .v-container')
+    .first()
+    .boundingBox();
+  const viewportWidth = page.viewportSize().width;
+  for (const { rect } of dotInfo) {
+    expect(rect.width).toBeGreaterThan(0);
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.left).toBeGreaterThanOrEqual(timelineBox.x - 1);
+    expect(rect.left).toBeGreaterThanOrEqual(containerBox.x - 1);
+    expect(rect.right).toBeLessThanOrEqual(viewportWidth);
+  }
+
+  const timelineGap = await page
+    .locator('.v-timeline')
+    .evaluate((element) => getComputedStyle(element).rowGap);
+  expect(parseFloat(timelineGap)).toBeLessThanOrEqual(12);
+  const firstItemPadding = await page
+    .locator('.v-timeline-item')
+    .first()
+    .locator('.v-timeline-item__body')
+    .evaluate((element) => getComputedStyle(element).paddingBlockStart);
+  expect(firstItemPadding).toBe('0px');
+  const lastLineDisplay = await page
+    .locator('.v-timeline-item')
+    .last()
+    .locator('.v-timeline-divider__after')
+    .evaluate((element) => getComputedStyle(element).display);
+  expect(lastLineDisplay).toBe('none');
+
+  const historyRows = page.locator('.history-row');
+  await expect(historyRows).toHaveCount(5);
+  const rowWidths = await historyRows.evaluateAll((elements) =>
+    elements.map((element) => element.getBoundingClientRect().width)
+  );
+  expect(Math.max(...rowWidths) - Math.min(...rowWidths)).toBeLessThanOrEqual(
+    1
+  );
+
+  const historyDates = page.locator('.history-date');
+  await expect(historyDates).toHaveCount(5);
+  const dateInfo = await historyDates.evaluateAll((elements) =>
+    elements.map((element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      const range = document.createRange();
+      const lineTops = new Set();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        for (const lineRect of range.getClientRects()) {
+          if (lineRect.width > 0 && lineRect.height > 0) {
+            lineTops.add(Math.round(lineRect.top));
+          }
+        }
+      }
+      return {
+        text: element.textContent.trim(),
+        whiteSpace: style.whiteSpace,
+        textAlign: style.textAlign,
+        right: rect.right,
+        lineCount: lineTops.size,
+      };
+    })
+  );
+  for (const date of dateInfo) {
+    expect(date.whiteSpace).toBe('nowrap');
+    expect(date.text).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(date.lineCount).toBe(1);
+    expect(date.textAlign).toBe('right');
+  }
+  const dateRights = dateInfo.map(({ right }) => right);
+  expect(Math.max(...dateRights) - Math.min(...dateRights)).toBeLessThanOrEqual(
+    1
+  );
+
+  const cancelButton = page.locator('.v-btn').filter({ hasText: 'Cancel' });
+  await expect(cancelButton).toHaveCount(1);
+  await expect(cancelButton).toBeVisible();
+  const uploadButton = page.locator('.v-btn').filter({ hasText: 'Upload' });
+  await expect(uploadButton).toHaveCount(1);
+  expect(
+    await cancelButton.evaluate((el) => getComputedStyle(el).textTransform)
+  ).toBe('uppercase');
+  expect(
+    await uploadButton.evaluate((el) => getComputedStyle(el).textTransform)
+  ).toBe('uppercase');
+
+  const statusHeadingBox = await page.locator('.status-row h3').boundingBox();
+  const statusChipBox = await page.locator('.status-row .v-chip').boundingBox();
+  const headingCenter = statusHeadingBox.y + statusHeadingBox.height / 2;
+  const chipCenter = statusChipBox.y + statusChipBox.height / 2;
+  expect(Math.abs(headingCenter - chipCenter)).toBeLessThanOrEqual(1.5);
+
+  const appTitleLink = page.getByRole('link', { name: 'Audio Seva' });
+  await expect(appTitleLink).toBeVisible();
+  const appTitleInfo = await appTitleLink.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      textDecorationLine: style.textDecorationLine,
+      color: style.color,
+      parentColor: getComputedStyle(element.parentElement).color,
+    };
+  });
+  expect(appTitleInfo.textDecorationLine).toBe('none');
+  expect(appTitleInfo.color).toBe(appTitleInfo.parentColor);
+
+  const crumbLinks = page.locator('.v-breadcrumbs-item--link');
+  await expect(crumbLinks.first()).toBeVisible();
+  const crumbLinkColors = await crumbLinks.evaluateAll((elements) =>
+    elements.map((element) => getComputedStyle(element).color)
+  );
+  expect(crumbLinkColors.length).toBeGreaterThan(0);
+  for (const color of crumbLinkColors) {
+    expect(color).toBe(primaryColor);
+  }
+  const disabledCrumbs = page.locator('.v-breadcrumbs-item--disabled');
+  await expect(disabledCrumbs).toHaveCount(1);
+  const disabledCrumbInfo = await disabledCrumbs.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { color: style.color, opacity: style.opacity };
+  });
+  expect(disabledCrumbInfo.color).not.toBe(primaryColor);
+  expect(parseFloat(disabledCrumbInfo.opacity)).toBeLessThan(1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(historyDates.first()).toBeVisible();
+  const mobileLayout = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+    dates: [...document.querySelectorAll('.history-date')].map((element) => {
+      const style = getComputedStyle(element);
+      const range = document.createRange();
+      const lineTops = new Set();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.textContent.trim()) continue;
+        range.selectNodeContents(node);
+        for (const lineRect of range.getClientRects()) {
+          if (lineRect.width > 0 && lineRect.height > 0) {
+            lineTops.add(Math.round(lineRect.top));
+          }
+        }
+      }
+      return {
+        whiteSpace: style.whiteSpace,
+        lineCount: lineTops.size,
+      };
+    }),
+  }));
+  expect(mobileLayout.scrollWidth).toBeLessThanOrEqual(mobileLayout.innerWidth);
+  for (const date of mobileLayout.dates) {
+    expect(date.whiteSpace).toBe('nowrap');
+    expect(date.lineCount).toBe(1);
+  }
 
   expect(pageErrors).toEqual([]);
 });

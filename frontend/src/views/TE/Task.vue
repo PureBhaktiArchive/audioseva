@@ -23,7 +23,7 @@
       </div>
       <article>
         <task-definition :item="task"></task-definition>
-        <div :style="{ display: 'flex' }">
+        <div class="status-row">
           <h3>Status:</h3>
           <v-chip :style="getTaskStyle(task)" class="ml-1">
             {{ task.status }}
@@ -32,35 +32,38 @@
       </article>
       <article>
         <h3>History</h3>
-        <v-timeline density="compact">
+        <v-timeline density="compact" truncate-line="end" class="task-history">
           <v-timeline-item
             v-if="task.assignee"
             icon="fas fa-paper-plane"
+            dot-color="primary"
+            icon-color="white"
             fill-dot
           >
-            <v-row justify="space-between">
+            <v-row justify="space-between" class="history-row">
               <v-col cols="12" sm="9">
-                <v-row no-gutters>
-                  <v-col cols="12" sm="9" class="pt-0">
-                    <p class="mb-0" :style="{ wordBreak: 'break-all' }">
-                      Allotted to {{ task.assignee.name }} ({{
-                        task.assignee.emailAddress
-                      }})
-                    </p>
-                  </v-col>
-                  <v-col cols="12" sm="3" class="pt-0">
-                    <v-btn
-                      v-if="$can('cancel', $subjects.TE.task)"
-                      class="mt-0 ml-1"
-                      color="error"
-                      size="small"
-                      @click="onCancelClick"
-                      >Cancel</v-btn
-                    >
-                  </v-col>
-                </v-row>
+                <div class="allotted-row">
+                  <p class="mb-0 allotted-text">
+                    Allotted to {{ task.assignee.name }} ({{
+                      task.assignee.emailAddress
+                    }})
+                  </p>
+                  <v-btn
+                    v-if="$can('cancel', $subjects.TE.task)"
+                    class="allotted-cancel"
+                    color="error"
+                    size="small"
+                    @click="onCancelClick"
+                    >Cancel</v-btn
+                  >
+                </div>
               </v-col>
-              <v-col v-if="task.timestampGiven" class="text-sm-right text-left">
+              <v-col
+                v-if="task.timestampGiven"
+                cols="12"
+                sm="3"
+                class="history-date text-sm-right text-left"
+              >
                 {{ formatTimestamp(task.timestampGiven) }}
               </v-col>
             </v-row>
@@ -69,10 +72,15 @@
             v-for="(version, key, index) in task.versions"
             :key="`version-${key}`"
           >
-            <v-timeline-item :icon="$icons.upload" fill-dot>
-              <v-row justify="space-between">
+            <v-timeline-item
+              :icon="$icons.upload"
+              dot-color="primary"
+              icon-color="white"
+              fill-dot
+            >
+              <v-row justify="space-between" class="history-row">
                 <v-col cols="12" sm="9">
-                  <p>
+                  <p class="mb-0">
                     <version-download-link
                       :version-id="key"
                       :task-id="$route.params.taskId"
@@ -85,20 +93,25 @@
                     </template>
                   </p>
                 </v-col>
-                <v-col v-if="version.timestamp" class="text-right" sm="3">{{
-                  formatTimestamp(version.timestamp)
-                }}</v-col>
+                <v-col
+                  v-if="version.timestamp"
+                  cols="12"
+                  sm="3"
+                  class="history-date text-sm-right text-left"
+                  >{{ formatTimestamp(version.timestamp) }}</v-col
+                >
               </v-row>
             </v-timeline-item>
             <v-timeline-item
               v-if="version.resolution"
-              :color="version.resolution.isApproved ? 'green' : 'red'"
+              :dot-color="version.resolution.isApproved ? 'green' : 'red'"
               :icon="version.resolution.isApproved ? $icons.check : $icons.undo"
+              icon-color="white"
               fill-dot
             >
-              <v-row justify="space-between">
+              <v-row justify="space-between" class="history-row">
                 <v-col
-                  cols="9"
+                  cols="12"
                   sm="9"
                   :style="{ display: 'flex', alignItems: 'center' }"
                 >
@@ -116,8 +129,8 @@
                 </v-col>
                 <v-col
                   v-if="version.resolution.timestamp"
-                  class="text-right"
-                  cols="3"
+                  class="history-date text-sm-right text-left"
+                  cols="12"
                   sm="3"
                 >
                   <p class="mb-0">
@@ -367,22 +380,54 @@ export default toNative(Task);
 </script>
 
 <style scoped>
-:deep(.v-timeline) {
+.status-row {
+  display: flex;
+  align-items: center;
+}
+
+.status-row h3 {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.allotted-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.allotted-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.allotted-cancel {
+  flex: 0 0 auto;
+}
+
+.task-history {
   max-width: 825px;
-  left: -22px;
+  row-gap: 8px;
 }
 
-:deep(.v-timeline:before) {
-  height: 95%;
+.task-history :deep(.v-timeline-item__body) {
+  width: 100%;
+  justify-self: stretch;
+  min-width: 0;
 }
 
-:deep(.v-timeline .v-timeline-item__body) {
-  right: 12px;
+.task-history :deep(.v-timeline-item:first-child > .v-timeline-item__body),
+.task-history :deep(.v-timeline-item:first-child > .v-timeline-divider) {
+  padding-block-start: 0;
 }
 
-@media screen and (min-width: 600px) {
-  :deep(.v-timeline:before) {
-    height: 94%;
-  }
+.history-row p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.history-date {
+  white-space: nowrap;
 }
 </style>

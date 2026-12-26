@@ -54,7 +54,7 @@
         @click="sidebar = !sidebar"
       ></v-app-bar-nav-icon>
       <v-app-bar-title>
-        <router-link to="/">{{ appTitle }}</router-link>
+        <router-link to="/" class="app-title-link">{{ appTitle }}</router-link>
       </v-app-bar-title>
     </v-app-bar>
     <v-main>
@@ -180,5 +180,15 @@ export default toNative(MainLayout);
 <style scoped>
 :deep(.inactive-menu) {
   color: rgba(0, 0, 0, 0.87);
+}
+
+.app-title-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+:deep(.v-breadcrumbs-item--link) {
+  color: rgb(var(--v-theme-primary));
 }
 </style>
