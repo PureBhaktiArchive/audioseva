@@ -98,7 +98,7 @@ export const cancelAllotment = functions.https.onCall(
 );
 
 export const syncAllotments = functions
-  .runWith({ timeoutSeconds: 120 })
+  .runWith({ timeoutSeconds: 120, memory: '512MB' })
   .pubsub.schedule('every 1 hours from 05:00 to 00:00')
   // firebase-functions v1 typings accept only string
   .timeZone(coordinatorTimezone as unknown as string)
