@@ -13,10 +13,12 @@ export default class SoundIssuesMixin extends mixins(FormField) {
     minWidth: '75px',
   };
 
-  formProps = {
-    updateForm: this.updateForm,
-    updatePath: this.updatePath,
-  };
+  get formProps() {
+    return {
+      updateForm: this.updateForm,
+      updatePath: this.updatePath,
+    };
+  }
 
   shouldValidateField(value: string, item: any) {
     const part = _.get(this.form, `${this.updatePath}.${item}`);

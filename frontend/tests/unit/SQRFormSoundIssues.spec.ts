@@ -1,0 +1,57 @@
+import SoundIssues from '@/components/SQRForm/SoundIssues.vue';
+import UnwantedParts from '@/components/SQRForm/UnwantedParts.vue';
+import vuetifyOptions from '@/vuetifyOptions';
+import { mount } from '@vue/test-utils';
+import { createVuetify } from 'vuetify';
+
+const mountWithVuetify = (component: any, props: any) =>
+  mount(component, {
+    props,
+    global: {
+      plugins: [createVuetify(vuetifyOptions)],
+      mocks: {
+        $icons: new Proxy({}, { get: (_target, key) => String(key) }),
+      },
+    },
+  });
+
+const currentForm = (path: string) => ({
+  [path]: {
+    0: { id: 'a', beginning: '', ending: '', description: '' },
+  },
+});
+
+describe('SQR sound issue fields', () => {
+  it('passes a callable updateForm to sound issue fields', async () => {
+    const updateForm = vi.fn();
+    const wrapper = mountWithVuetify(SoundIssues, {
+      updateForm,
+      form: currentForm('soundIssues'),
+      disabled: false,
+    });
+
+    const textField = wrapper.findComponent({ name: 'TextField' });
+    expect(typeof textField.props('updateForm')).toBe('function');
+
+    textField.vm.handleInput('00:10');
+    expect(updateForm).toHaveBeenCalledWith('soundIssues.0.beginning', '00:10');
+  });
+
+  it('passes a callable updateForm to unwanted part fields', async () => {
+    const updateForm = vi.fn();
+    const wrapper = mountWithVuetify(UnwantedParts, {
+      updateForm,
+      form: currentForm('unwantedParts'),
+      disabled: false,
+    });
+
+    const textField = wrapper.findComponent({ name: 'TextField' });
+    expect(typeof textField.props('updateForm')).toBe('function');
+
+    textField.vm.handleInput('00:10');
+    expect(updateForm).toHaveBeenCalledWith(
+      'unwantedParts.0.beginning',
+      '00:10'
+    );
+  });
+});

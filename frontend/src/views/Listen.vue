@@ -65,7 +65,7 @@ class ListenAudio extends Vue {
       this.$refs.audioPlayer.addEventListener('error', this.handleFileError);
   }
 
-  destroyed() {
+  beforeUnmount() {
     this.$refs.audioPlayer &&
       this.$refs.audioPlayer.removeEventListener('error', this.handleFileError);
   }

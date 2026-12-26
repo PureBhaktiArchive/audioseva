@@ -90,11 +90,6 @@ import SoundTypeRadioGroup from '@/components/SQRForm/SoundTypeRadioGroup.vue';
 class UnwantedParts extends mixins(SoundIssuesMixin) {
   updatePath = 'unwantedParts';
 
-  formProps = {
-    updateForm: this.updateForm,
-    updatePath: this.updatePath,
-  };
-
   get customData(): any {
     return {
       ...this.componentData,

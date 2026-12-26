@@ -97,11 +97,6 @@ import _ from 'lodash';
 class SoundIssues extends mixins(SoundIssuesMixin) {
   updatePath = 'soundIssues';
 
-  formProps = {
-    updateForm: this.updateForm,
-    updatePath: this.updatePath,
-  };
-
   hideField(value: any, item: any) {
     return _.get(this.form, `${this.updatePath}.${item}.entireFile`, false);
   }
