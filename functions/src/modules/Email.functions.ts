@@ -7,10 +7,13 @@ import {
   emailSenderAddress,
   projectDomain,
   emailConnection,
+  coordinatorTimezone,
 } from '../params';
 
-function getEmail() {
-  return new Email({
+let emailClient: Email | undefined;
+
+const getEmail = () =>
+  (emailClient ??= new Email({
     message: {
       from: {
         name: emailSenderName.value(),
@@ -18,8 +21,7 @@ function getEmail() {
       },
     },
     transport: emailConnection.value(),
-  });
-}
+  }));
 
 async function sendNotificationEmailSnapshot(
   snapshot: admin.database.DataSnapshot
@@ -73,7 +75,8 @@ export const sendNotificationEmail = functions
 export const retryFailedEmails = functions
   .runWith({ secrets: [emailConnection] })
   .pubsub.schedule('every day 09:00')
-  .timeZone(process.env.COORDINATOR_TIMEZONE || '')
+  // firebase-functions v1 typings accept only string
+  .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
     const failedNotifications = await admin
       .database()

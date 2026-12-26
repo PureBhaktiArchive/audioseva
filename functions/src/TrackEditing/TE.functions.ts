@@ -8,7 +8,10 @@ import * as path from 'path';
 import { AllotmentStatus } from '../Allotment';
 import { FileResolution } from '../FileResolution';
 import { FileVersion } from '../FileVersion';
-import { trackEditingCoordinatorEmailAddress } from '../params';
+import {
+  coordinatorTimezone,
+  trackEditingCoordinatorEmailAddress,
+} from '../params';
 import { Person } from '../Person';
 import { StorageManager } from '../StorageManager';
 import { asyncHandler } from '../asyncHandler';
@@ -118,7 +121,9 @@ export const cancelAllotment = functions.https.onCall(
 
 export const processUpload = functions
   .runWith({ maxInstances: 1, timeoutSeconds: 120 })
-  .storage.bucket(StorageManager.getFullBucketName('te.uploads'))
+  // firebase-functions v1 does not support parameter expressions in
+  // storage.bucket(); replace with a parameter when migrating to v2.
+  .storage.bucket('te.uploads.audioseva.com')
   .object()
   .onFinalize(async (object) => {
     if (object.contentDisposition != null) {
@@ -258,7 +263,8 @@ export const processResolution = functions
 export const importTasks = functions
   .runWith({ timeoutSeconds: 120 })
   .pubsub.schedule('every day 00:00')
-  .timeZone(process.env.COORDINATOR_TIMEZONE || '')
+  // firebase-functions v1 typings accept only string
+  .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
     const repository = new TasksRepository();
     const count: number = await repository.importTasks();
@@ -268,7 +274,8 @@ export const importTasks = functions
 export const syncAllotments = functions
   .runWith({ timeoutSeconds: 120, memory: '512MB' })
   .pubsub.schedule('every 1 hours from 05:00 to 00:00')
-  .timeZone(process.env.COORDINATOR_TIMEZONE || '')
+  // firebase-functions v1 typings accept only string
+  .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
     const repository = new TasksRepository();
     await repository.syncAllotments();

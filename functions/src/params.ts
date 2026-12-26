@@ -37,9 +37,7 @@ export const donationsContactEmailAddress = defineString(
   'DONATIONS_CONTACT_EMAIL_ADDRESS'
 );
 export const finalPublicationBucket = defineString('FINAL_PUBLICATION_BUCKET');
-export const finalPublicationInvokers = defineString(
-  'FINAL_PUBLICATION_INVOKERS'
-);
+export const directusCmsInvoker = defineString('DIRECTUS_CMS_INVOKER');
 export const fidelityCheckSpreadsheetId = defineString(
   'FIDELITY_CHECK_SPREADSHEET_ID'
 );

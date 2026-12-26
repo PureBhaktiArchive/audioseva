@@ -20,7 +20,11 @@ import { getDifference } from '../object-diff';
 import { ActiveRecord, AudioRecord } from './AudioRecord';
 import { getDirectus } from './directus';
 import { finalizeAudios } from './finalization';
-import { finalPublicationBucket, directusToken } from '../params';
+import {
+  finalPublicationBucket,
+  directusCmsInvoker,
+  directusToken,
+} from '../params';
 import { composeFileName, composeMediaMetadata } from './metadata';
 import {
   addMediaMetadata,
@@ -190,10 +194,8 @@ export const publish = functions
     memory: '2GB', // We don't need that much memory, though specifying it to have higher CPU and network bandwith. https://cloud.google.com/functions/docs/configuring/memory
     maxInstances: 1,
     secrets: [directusToken],
-    invoker: (process.env.FINAL_PUBLICATION_INVOKERS || '')
-      .split(',')
-      .map((x) => x.trim())
-      .filter(Boolean),
+    // firebase-functions v1 typings accept only string
+    invoker: [directusCmsInvoker as unknown as string],
   })
   .https.onRequest(async (req, res) => {
     const directus = getDirectus();

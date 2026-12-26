@@ -27,7 +27,7 @@ import functions = require('firebase-functions/v1');
 import express = require('express');
 import admin = require('firebase-admin');
 import _ = require('lodash');
-import { trackEditingSpreadsheetId } from '../params';
+import { coordinatorTimezone, trackEditingSpreadsheetId } from '../params';
 
 const app = express();
 
@@ -87,7 +87,8 @@ const DURATION_EXTRACTION_TOPIC_NAME = 'extract-file-duration';
 export const saveMetadataToDatabase = functions
   .runWith({ timeoutSeconds: 120, memory: '512MB' })
   .pubsub.schedule('every day 23:00')
-  .timeZone(process.env.COORDINATOR_TIMEZONE || '')
+  // firebase-functions v1 typings accept only string
+  .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
     const snapshot = await getMetadataCacheRef().once('value');
     const updateAllMetadata = snapshot
@@ -200,7 +201,8 @@ export const extractDuration = functions
 
 export const exportMetadataToSpreadsheet = functions.pubsub
   .schedule('every day 04:00')
-  .timeZone(process.env.COORDINATOR_TIMEZONE || '')
+  // firebase-functions v1 typings accept only string
+  .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
     type Source = 'SE' | 'TE' | 'Original';
     interface DurationsRow {

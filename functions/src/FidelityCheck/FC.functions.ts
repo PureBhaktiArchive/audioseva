@@ -13,7 +13,7 @@ import { Spreadsheet } from '../Spreadsheet';
 import { StorageFileReference } from '../StorageFileReference';
 import { StorageManager } from '../StorageManager';
 import { getFileDurationPath, getMetadataCacheRef } from '../metadata-database';
-import { fidelityCheckSpreadsheetId } from '../params';
+import { coordinatorTimezone, fidelityCheckSpreadsheetId } from '../params';
 import {
   Approval,
   FidelityCheck,
@@ -34,7 +34,8 @@ const dateToEndOfDay = (date: DateTime) =>
 export const importRecords = functions
   .runWith({ timeoutSeconds: 540, memory: '1GB' })
   .pubsub.schedule('every 1 hours from 08:00 to 21:00')
-  .timeZone(process.env.COORDINATOR_TIMEZONE || '')
+  // firebase-functions v1 typings accept only string
+  .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
     const sheet = await Spreadsheet.open<FidelityCheckRow>(
       fidelityCheckSpreadsheetId.value(),
