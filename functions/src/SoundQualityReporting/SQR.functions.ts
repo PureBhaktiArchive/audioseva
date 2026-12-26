@@ -76,7 +76,7 @@ export const getLists = functions
  * Gets spare files for specified list and languages
  */
 export const getSpareFiles = functions
-  .runWith({ memory: '256MB', maxInstances: 1 })
+  .runWith({ memory: '512MB', maxInstances: 1 })
   .https.onCall(async ({ list, language, languages, count }, context) => {
     authorize(context, ['SQR.coordinator']);
     return await SQRWorkflow.getSpareFiles(
