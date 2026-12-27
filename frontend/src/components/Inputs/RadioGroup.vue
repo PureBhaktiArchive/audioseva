@@ -9,7 +9,12 @@
       :key="index"
       :value="getValue(field)"
     >
-      <template #label>{{ getLabel(field) }}</template>
+      <template #label>
+        <template v-if="getDescription(field)">
+          <strong>{{ getLabel(field) }}</strong> - {{ getDescription(field) }}
+        </template>
+        <template v-else>{{ getLabel(field) }}</template>
+      </template>
     </v-radio>
   </v-radio-group>
 </template>
@@ -33,6 +38,10 @@ class RadioGroup extends Vue {
 
   getLabel(field: any) {
     return typeof field === 'string' ? field : field.label;
+  }
+
+  getDescription(field: any) {
+    return typeof field === 'string' ? undefined : field.description;
   }
 
   getValue(field: any) {

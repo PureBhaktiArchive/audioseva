@@ -21,28 +21,33 @@ import { required } from '@/validation';
 class SQRField extends Vue {
   ratings = [
     {
-      label:
-        '<b>Good</b> - You can hear Srila Gurudeva clearly with very little or no disturbance',
+      label: 'Good',
+      description:
+        'You can hear Srila Gurudeva clearly with very little or no disturbance',
       value: 'Good',
     },
     {
-      label:
-        '<b>Average</b> - Srila Gurudeva can be heard clearly but there are background noises or the volumn is low',
+      label: 'Average',
+      description:
+        'Srila Gurudeva can be heard clearly but there are background noises or the volumn is low',
       value: 'Average',
     },
     {
-      label:
-        '<b>Bad</b> - You can hear Srila Gurudeva but need to strain because of either very low volume, or too much background noise, constant distractions, etc',
+      label: 'Bad',
+      description:
+        'You can hear Srila Gurudeva but need to strain because of either very low volume, or too much background noise, constant distractions, etc',
       value: 'Bad',
     },
     {
-      label:
-        '<b>Entire file is Inaudible</b> - You can make out that there is some recording but cannot hear anything clearly',
+      label: 'Entire file is Inaudible',
+      description:
+        'You can make out that there is some recording but cannot hear anything clearly',
       value: 'Inaudible',
     },
     {
-      label:
-        '<b>Entire file is Blank</b> - There is no sound at all or just irrelevant sound (like someone forgot to stop recording)',
+      label: 'Entire file is Blank',
+      description:
+        'There is no sound at all or just irrelevant sound (like someone forgot to stop recording)',
       value: 'Blank',
     },
   ];

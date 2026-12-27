@@ -1,7 +1,7 @@
 <template>
   <v-icon
     :icon="$icons.delete"
-    color="error"
+    :color="buttonProps?.disabled ? undefined : 'error'"
     v-bind="buttonProps"
     @click="handleDelete"
   />
@@ -21,6 +21,7 @@ class Button extends Vue {
   @Prop() value!: any;
 
   handleDelete() {
+    if (this.buttonProps?.disabled) return;
     this.removeField(`${this.updatePath}.${this.item}`);
   }
 }

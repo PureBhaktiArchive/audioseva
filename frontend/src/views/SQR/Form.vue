@@ -1,15 +1,15 @@
 <template>
   <div>
-    <v-container>
+    <v-container fluid>
       <h2>{{ pageTitle }}</h2>
     </v-container>
     <div v-if="isLoadingForm" class="d-flex justify-center">
       <v-progress-circular indeterminate />
     </div>
-    <v-container v-else-if="cancelComplete">
+    <v-container v-else-if="cancelComplete" fluid>
       <p>Allotment is canceled!</p>
     </v-container>
-    <v-container v-else-if="submitSuccess">
+    <v-container v-else-if="submitSuccess" fluid>
       <div class="submitSuccessBackground">
         <p class="pa-4 text-h6 submitSuccessText">
           Thank you! We have received your submission.
@@ -23,7 +23,7 @@
       {{ errorMessage }}
     </p>
     <v-form v-else ref="form" @submit.prevent="handleSubmit">
-      <v-container>
+      <v-container fluid>
         <v-alert v-if="finalizedSubmissionError" type="warning">
           {{ finalizedSubmissionError }}
         </v-alert>
@@ -595,12 +595,6 @@ export default toNative(Form);
   position: relative;
   width: 100%;
   z-index: 4;
-}
-
-@media screen and (min-width: 1904px) {
-  :deep(.justify-xl-evenly) {
-    justify-content: space-evenly !important;
-  }
 }
 
 @media only screen and (min-width: 900px) {

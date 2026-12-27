@@ -1,7 +1,7 @@
 <template>
-  <v-expansion-panels class="pt-3">
+  <v-expansion-panels class="pt-3" flat variant="accordion">
     <v-expansion-panel>
-      <v-expansion-panel-title class="pl-0">
+      <v-expansion-panel-title class="px-0">
         Guidelines
       </v-expansion-panel-title>
       <v-expansion-panel-text>

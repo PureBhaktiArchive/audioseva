@@ -54,4 +54,18 @@ describe('SQR sound issue fields', () => {
       '00:10'
     );
   });
+
+  it('does not remove a field when the report is finalized', async () => {
+    const removeField = vi.fn();
+    const wrapper = mountWithVuetify(UnwantedParts, {
+      updateForm: vi.fn(),
+      removeField,
+      form: currentForm('unwantedParts'),
+      disabled: true,
+    });
+
+    await wrapper.findComponent({ name: 'DeleteButton' }).trigger('click');
+
+    expect(removeField).not.toHaveBeenCalled();
+  });
 });

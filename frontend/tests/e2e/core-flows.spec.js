@@ -215,6 +215,23 @@ test('SQR form loads its allotment and submits a report to RTDB', async ({
   await expect(page.getByLabel('Beginning', { exact: true })).toHaveValue(
     '00:10'
   );
+
+  // Regression check: the report uses the full page width and the description
+  // spans the whole issue card instead of being squeezed next to the inputs.
+  const soundIssueCard = page
+    .locator('.v-card')
+    .filter({ hasText: 'Sound issue #1' });
+  const cardBox = await soundIssueCard.boundingBox();
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  expect(cardBox).not.toBeNull();
+  expect(cardBox.width).toBeGreaterThan(viewportWidth * 0.85);
+
+  const descriptionBox = await soundIssueCard
+    .getByLabel('Description', { exact: true })
+    .boundingBox();
+  expect(descriptionBox).not.toBeNull();
+  expect(descriptionBox.width).toBeGreaterThan(cardBox.width * 0.8);
+
   await page.getByLabel('Beginning', { exact: true }).fill('00:15');
   // The form state is updated through a debounced handler.
   await page.waitForTimeout(400);
