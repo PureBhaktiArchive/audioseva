@@ -11,7 +11,7 @@ export const subjects = {
 };
 
 export const SubjectsPlugin = {
-  install(Vue: any) {
-    Vue.prototype.$subjects = subjects;
+  install(app: any) {
+    app.config.globalProperties.$subjects = subjects;
   },
 };

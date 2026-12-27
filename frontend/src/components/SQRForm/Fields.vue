@@ -1,12 +1,12 @@
 <template>
   <v-col :style="{ minWidth: '100%' }">
-    <v-row>
+    <v-row density="compact">
       <v-col class="my-2" cols="12">
-        <h3>B. Sound Quality Rating</h3>
+        <h3 class="ma-0 mb-2">B. Sound Quality Rating</h3>
         <s-q-r-field
           v-bind="$attrs"
           :form="form"
-          :updateForm="updateForm"
+          :update-form="updateForm"
         ></s-q-r-field>
         <guidelines>
           <p>
@@ -26,12 +26,12 @@
       </v-col>
 
       <v-col class="my-2" cols="12">
-        <h3>C. Unwanted parts to be cut</h3>
+        <h3 class="ma-0 mb-2">C. Unwanted parts to be cut</h3>
         <unwanted-parts
           v-bind="$attrs"
           :form="form"
-          :updateForm="updateForm"
-          :removeField="removeField"
+          :update-form="updateForm"
+          :remove-field="removeField"
         ></unwanted-parts>
         <guidelines>
           For each unwanted part you identify, please fill details in one such
@@ -63,12 +63,12 @@
       </v-col>
 
       <v-col class="my-2" cols="12">
-        <h3>D. Sound issues</h3>
+        <h3 class="ma-0 mb-2">D. Sound issues</h3>
         <sound-issues
           v-bind="$attrs"
           :form="form"
-          :updateForm="updateForm"
-          :removeField="removeField"
+          :update-form="updateForm"
+          :remove-field="removeField"
         ></sound-issues>
         <guidelines>
           For every issue you wish to report for the SE’s attention, please fill
@@ -99,15 +99,14 @@
       </v-col>
 
       <v-col class="my-2" cols="12">
-        <h3>E. Comments</h3>
+        <h3 class="ma-0 mb-2">E. Comments</h3>
         <text-area
           :form="form"
-          :updateForm="updateForm"
-          :removeField="removeField"
-          pathOverride="comments"
-          :fieldProps="{
-            filled: true,
-            outlined: true,
+          :update-form="updateForm"
+          :remove-field="removeField"
+          path-override="comments"
+          :field-props="{
+            variant: 'outlined',
             required: true,
             disabled: $attrs.disabled,
           }"
@@ -128,7 +127,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import SoundIssues from '@/components/SQRForm/SoundIssues.vue';
 import UnwantedParts from '@/components/SQRForm/UnwantedParts.vue';
 import SQRField from '@/components/SQRForm/SQRField.vue';
@@ -145,12 +144,13 @@ import Guidelines from '@/components/SQRForm/Guidelines.vue';
     Guidelines,
   },
 })
-export default class Fields extends Vue {
+class Fields extends Vue {
   @Prop() form!: { [key: string]: any };
   @Prop() removeField!: (field: string) => void;
   @Prop()
   updateForm!: (field: string, value: any, debounceSubmit: boolean) => void;
 }
+export default toNative(Fields);
 </script>
 
 <style scoped></style>

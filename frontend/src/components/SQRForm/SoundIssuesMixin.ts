@@ -1,10 +1,10 @@
 import FormField from '@/mixins/FormField';
 import { required, validateDuration } from '@/validation';
 import _ from 'lodash';
-import { Component, Mixins, Prop } from 'vue-property-decorator';
+import { Component, mixins, Prop } from 'vue-facing-decorator';
 
 @Component
-export default class SoundIssuesMixin extends Mixins(FormField) {
+export default class SoundIssuesMixin extends mixins(FormField) {
   updatePath = '';
   prefix: string | undefined;
   @Prop({ default: false }) disabled!: boolean;
@@ -13,10 +13,12 @@ export default class SoundIssuesMixin extends Mixins(FormField) {
     minWidth: '75px',
   };
 
-  formProps = {
-    updateForm: this.updateForm,
-    updatePath: this.updatePath,
-  };
+  get formProps() {
+    return {
+      updateForm: this.updateForm,
+      updatePath: this.updatePath,
+    };
+  }
 
   shouldValidateField(value: string, item: any) {
     const part = _.get(this.form, `${this.updatePath}.${item}`);
@@ -34,7 +36,7 @@ export default class SoundIssuesMixin extends Mixins(FormField) {
         form: this.form,
         fieldProps: {
           label,
-          outlined: true,
+          variant: 'outlined',
           placeholder: '(h:)mm:ss',
           rules: this.getValidators([required, validateDuration]),
         },
@@ -67,9 +69,7 @@ export default class SoundIssuesMixin extends Mixins(FormField) {
         props: {
           removeField: this.removeField,
           updatePath: this.updatePath,
-          buttonProps: {
-            disabled: this.disabled,
-          },
+          disabled: this.disabled,
         },
       },
       description: {
@@ -77,9 +77,8 @@ export default class SoundIssuesMixin extends Mixins(FormField) {
           ...this.formProps,
           form: this.form,
           fieldProps: {
-            filled: true,
             label: 'Description',
-            outlined: true,
+            variant: 'outlined',
           },
         },
         style: this.style,
@@ -135,7 +134,7 @@ export default class SoundIssuesMixin extends Mixins(FormField) {
     if (!data) return false;
 
     if (data.length <= 1) {
-      const { id, ...field } = _.get(data, '0', {});
+      const { id: _id, ...field } = _.get(data, '0', {});
       const fieldValues = Object.values(field);
       return fieldValues.length;
     }

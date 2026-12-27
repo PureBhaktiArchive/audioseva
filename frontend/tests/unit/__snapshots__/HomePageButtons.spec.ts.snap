@@ -1,9 +1,9 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`HomePageButtons should render buttons that match claims {"TE": [Object]} 1`] = `
-Array [
-  Object {
-    "props": Object {
+exports[`HomePageButtons > renders buttons allowed by the user claims 1`] = `
+[
+  {
+    "props": {
       "color": "primary",
       "to": "/te/upload",
     },
@@ -12,17 +12,17 @@ Array [
 ]
 `;
 
-exports[`HomePageButtons should render buttons that match claims {"TE": [Object]} 2`] = `
-Array [
-  Object {
-    "props": Object {
+exports[`HomePageButtons > renders buttons allowed by the user claims 2`] = `
+[
+  {
+    "props": {
       "color": "primary",
       "to": "/te/tasks",
     },
     "text": "TE",
   },
-  Object {
-    "props": Object {
+  {
+    "props": {
       "color": "primary",
       "to": "/te/upload",
     },

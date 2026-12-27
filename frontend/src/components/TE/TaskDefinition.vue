@@ -1,12 +1,12 @@
 <template>
   <div>
-    <template v-for="(chunk, index) in item.chunks">
-      <v-row class="wrap pb-1" :key="`${item['key']}-${index}-layout`">
+    <template v-for="(chunk, index) in item.chunks" :key="index">
+      <v-row class="wrap pb-1">
         <v-col v-bind="layout.link">
           <a :href="'/download/' + chunk.fileName" class="mr-2">
             {{ chunk.fileName }}</a
           >
-          <restored-chip :isRestored="item.isRestored"></restored-chip>
+          <restored-chip :is-restored="item.isRestored"></restored-chip>
         </v-col>
         <v-col v-bind="layout.duration">
           <span
@@ -16,19 +16,14 @@
           >
         </v-col>
         <v-col v-bind="layout.unwantedParts">
-          <div
-            :style="{ whiteSpace: 'pre-wrap' }"
-            v-text="chunk.unwantedParts"
-          ></div>
+          <div :style="{ whiteSpace: 'pre-wrap' }">
+            {{ chunk.unwantedParts }}
+          </div>
         </v-col>
       </v-row>
-      <v-divider
-        :key="`${item['key']}-${index}-divider`"
-        class="mt-2 mb-2"
-      ></v-divider>
+      <v-divider class="mt-2 mb-2"></v-divider>
       <div
-        :key="`${item['key']}-${index}-plus`"
-        v-if="item.chunks.length !== index + 1"
+        v-if="item.chunks.length !== Number(index) + 1"
         :style="{ fontSize: '2em', fontWeight: 'bold' }"
       >
         +
@@ -38,7 +33,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Prop, Mixins } from 'vue-property-decorator';
+import { Component, Prop, mixins, toNative } from 'vue-facing-decorator';
 import FormatTime from '@/mixins/FormatTime';
 import RestoredChip from '@/components/TE/RestoredChip.vue';
 
@@ -46,7 +41,7 @@ import RestoredChip from '@/components/TE/RestoredChip.vue';
   name: 'TaskDefinition',
   components: { RestoredChip },
 })
-export default class TaskDefinition extends Mixins<FormatTime>(FormatTime) {
+class TaskDefinition extends mixins(FormatTime) {
   @Prop() item!: any;
   @Prop({
     default: () => ({
@@ -71,6 +66,7 @@ export default class TaskDefinition extends Mixins<FormatTime>(FormatTime) {
   })
   layout!: { [key: string]: any };
 }
+export default toNative(TaskDefinition);
 </script>
 
 <style scoped></style>

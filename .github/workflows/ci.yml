@@ -43,8 +43,16 @@ jobs:
       # prettier should be called after installing dependencies so that proper version be picked
       - run: npx prettier --check .
       - run: npm run lint --if-present -- --no-fix
+      - run: npm run typecheck --if-present
       - run: npm run build --if-present
       - run: npm run test --if-present -- --ci
+        if: matrix.project != 'frontend'
+      - run: npm run test --if-present
+        if: matrix.project == 'frontend'
+      - run: npx playwright install --with-deps chromium
+        if: matrix.project == 'frontend'
+      - run: npm run test:e2e
+        if: matrix.project == 'frontend'
 
   # Summary check depends on the matrix job, runs always and fails if any of the matrix jobs fails
   # https://emmer.dev/blog/skippable-github-status-checks-aren-t-really-required/

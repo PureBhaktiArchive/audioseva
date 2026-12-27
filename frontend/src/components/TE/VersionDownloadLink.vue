@@ -1,14 +1,14 @@
 <template>
-  <a @click.stop :href="downloadLink" v-bind="$attrs"><slot></slot></a>
+  <a :href="downloadLink" v-bind="$attrs" @click.stop><slot></slot></a>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'VersionDownloadLink',
 })
-export default class VersionDownloadLink extends Vue {
+class VersionDownloadLink extends Vue {
   @Prop() taskId!: string;
   @Prop() versionId!: string;
 
@@ -16,6 +16,7 @@ export default class VersionDownloadLink extends Vue {
     return `/te/tasks/${this.taskId}/versions/${this.versionId}/file`;
   }
 }
+export default toNative(VersionDownloadLink);
 </script>
 
 <style scoped></style>

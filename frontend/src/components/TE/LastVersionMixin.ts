@@ -1,10 +1,8 @@
 import BaseTaskMixin from '@/components/TE/BaseTaskMixin';
-import { Component, Mixins, Prop } from 'vue-property-decorator';
+import { Component, mixins, Prop } from 'vue-facing-decorator';
 
 @Component
-export default class LastVersionMixin extends Mixins<BaseTaskMixin>(
-  BaseTaskMixin
-) {
+export default class LastVersionMixin extends mixins(BaseTaskMixin) {
   @Prop() item!: { [key: string]: any };
 
   get lastVersion() {

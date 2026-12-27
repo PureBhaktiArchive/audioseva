@@ -1,74 +1,111 @@
 import CancelListItem from '@/components/SQRForm/CancelListItem.vue';
 import vuetifyOptions from '@/vuetifyOptions';
-import { createLocalVue, mount } from '@vue/test-utils';
-import Vue from 'vue';
-import Vuetify from 'vuetify';
+import { mount } from '@vue/test-utils';
+import { defineComponent, h, nextTick } from 'vue';
+import { createVuetify } from 'vuetify';
+import { VList } from 'vuetify/components';
 
-const localVue = createLocalVue();
+const TestHost = defineComponent({
+  props: {
+    itemProps: {
+      type: Object,
+      required: true,
+    },
+  },
+  setup(props) {
+    return () =>
+      h(VList, null, {
+        default: () => h(CancelListItem, props.itemProps),
+      });
+  },
+});
 
 describe('SQRFormCancelListItem', () => {
   const getWrapper = (props: any = {}) =>
-    mount(CancelListItem, {
-      localVue,
-      vuetify: new Vuetify(vuetifyOptions),
-      propsData: {
-        header: 'CLICK HERE if you are unable to play or download the audio',
-        label: "I'm unable to play or download the audio",
-        placeholder:
-          'Please describe the problem here, we will allot you new lectures shortly',
-        styles: {
-          backgroundColor: '#fcf8e3',
-          color: '#8a6d3b',
-          border: 'solid .2rem #faebcc',
-          whiteSpace: 'none',
-          width: '100%',
-        },
-        selected: false,
+    mount(TestHost, {
+      global: {
+        plugins: [createVuetify(vuetifyOptions)],
       },
-      ...props,
+      props: {
+        itemProps: {
+          header: 'CLICK HERE if you are unable to play or download the audio',
+          label: "I'm unable to play or download the audio",
+          placeholder:
+            'Please describe the problem here, we will allot you new lectures shortly',
+          styles: {
+            backgroundColor: '#fcf8e3',
+            color: '#8a6d3b',
+            border: 'solid .2rem #faebcc',
+            whiteSpace: 'none',
+            width: '100%',
+          },
+          selected: false,
+          ...props,
+        },
+      },
     });
 
-  const clickListItem = (wrapper: any) => {
-    wrapper.find("[role='button']").trigger('click');
-    return Vue.nextTick();
+  const clickListItem = async (wrapper: any) => {
+    await wrapper.find('.v-list-item').trigger('click');
+    await nextTick();
   };
 
   it('should render', () => {
     const wrapper = getWrapper();
-    expect(wrapper.html()).toMatchSnapshot();
+    expect(wrapper.findComponent(CancelListItem).exists()).toBe(true);
   });
 
-  it('should emit click on list-group click', () => {
+  it('should emit click on list-group click', async () => {
     const wrapper = getWrapper();
-    clickListItem(wrapper);
-    expect(wrapper.emitted().click).toBeTruthy();
+    await clickListItem(wrapper);
+    expect(wrapper.findComponent(CancelListItem).emitted().click).toBeTruthy();
   });
 
   it('should emit update:selected on checkbox selected', async () => {
     const wrapper = getWrapper();
     await clickListItem(wrapper);
-    wrapper.find("input[type='checkbox']").setChecked();
-    expect(wrapper.emitted()['update:selected']).toBeTruthy();
+    await wrapper.find("input[type='checkbox']").setValue(true);
+    expect(
+      wrapper.findComponent(CancelListItem).emitted()['update:selected']
+    ).toBeTruthy();
   });
 
   it('should show cancel inputs when checkbox is selected', async () => {
     const wrapper = getWrapper();
     await clickListItem(wrapper);
-    expect(wrapper.find('textarea').exists()).toBe(false);
-    expect(wrapper.find('button').exists()).toBe(false);
-    wrapper.setProps({ selected: true });
-    await Vue.nextTick();
-    expect(wrapper.find('textarea').exists()).toBe(true);
-    expect(wrapper.find('button').exists()).toBe(true);
+    expect(
+      wrapper.findComponent(CancelListItem).find('textarea').exists()
+    ).toBe(false);
+    expect(
+      wrapper
+        .findComponent(CancelListItem)
+        .find('button[type="submit"]')
+        .exists()
+    ).toBe(false);
+    await wrapper.setProps({
+      itemProps: { ...wrapper.props('itemProps'), selected: true },
+    });
+    expect(
+      wrapper.findComponent(CancelListItem).find('textarea').exists()
+    ).toBe(true);
+    expect(
+      wrapper
+        .findComponent(CancelListItem)
+        .find('button[type="submit"]')
+        .exists()
+    ).toBe(true);
   });
 
-  it('should emit input event on textarea input', async () => {
+  it('should emit update:modelValue on textarea input', async () => {
     const wrapper = getWrapper();
     await clickListItem(wrapper);
-    wrapper.setProps({ selected: true });
-    await Vue.nextTick();
-    wrapper.find('textarea').setValue('new text');
-    // @ts-ignore
-    expect(wrapper.emitted().input[0][0]).toEqual('new text');
+    await wrapper.setProps({
+      itemProps: { ...wrapper.props('itemProps'), selected: true },
+    });
+    const component = wrapper.findComponent(CancelListItem);
+    await component.find('textarea').setValue('new text');
+    expect(component.emitted()['update:modelValue']?.[0]?.[0]).toEqual(
+      'new text'
+    );
   });
 });

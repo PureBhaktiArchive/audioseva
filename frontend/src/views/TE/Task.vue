@@ -4,7 +4,7 @@
       <v-progress-circular indeterminate></v-progress-circular>
     </div>
     <div v-else-if="state === State.ERROR">
-      <v-alert color="warning" :value="true">
+      <v-alert color="warning">
         This task is not available to you. Please contact your coordinator.
       </v-alert>
     </div>
@@ -23,7 +23,7 @@
       </div>
       <article>
         <task-definition :item="task"></task-definition>
-        <div :style="{ display: 'flex' }">
+        <div class="status-row">
           <h3>Status:</h3>
           <v-chip :style="getTaskStyle(task)" class="ml-1">
             {{ task.status }}
@@ -32,53 +32,60 @@
       </article>
       <article>
         <h3>History</h3>
-        <v-timeline dense>
+        <v-timeline density="compact" truncate-line="end" class="task-history">
           <v-timeline-item
-            icon="fas fa-paper-plane"
-            fill-dot
             v-if="task.assignee"
+            icon="fas fa-paper-plane"
+            dot-color="primary"
+            icon-color="white"
+            fill-dot
           >
-            <v-row justify="space-between">
+            <v-row justify="space-between" class="history-row">
               <v-col cols="12" sm="9">
-                <v-row no-gutters>
-                  <v-col cols="12" sm="9" class="pt-0">
-                    <p class="mb-0" :style="{ wordBreak: 'break-all' }">
-                      Allotted to {{ task.assignee.name }} ({{
-                        task.assignee.emailAddress
-                      }})
-                    </p>
-                  </v-col>
-                  <v-col cols="12" sm="3" class="pt-0">
-                    <v-btn
-                      @click="onCancelClick"
-                      v-if="$can('cancel', $subjects.TE.task)"
-                      class="mt-0 ml-1"
-                      color="error"
-                      small
-                      >Cancel</v-btn
-                    >
-                  </v-col>
-                </v-row>
+                <div class="allotted-row">
+                  <p class="mb-0 allotted-text">
+                    Allotted to {{ task.assignee.name }} ({{
+                      task.assignee.emailAddress
+                    }})
+                  </p>
+                  <v-btn
+                    v-if="$can('cancel', $subjects.TE.task)"
+                    class="allotted-cancel"
+                    color="error"
+                    size="small"
+                    @click="onCancelClick"
+                    >Cancel</v-btn
+                  >
+                </div>
               </v-col>
-              <v-col class="text-sm-right text-left" v-if="task.timestampGiven">
+              <v-col
+                v-if="task.timestampGiven"
+                cols="12"
+                sm="3"
+                class="history-date text-sm-right text-left"
+              >
                 {{ formatTimestamp(task.timestampGiven) }}
               </v-col>
             </v-row>
           </v-timeline-item>
-          <template v-for="(version, key, index) in task.versions">
+          <template
+            v-for="(version, key, index) in task.versions"
+            :key="`version-${key}`"
+          >
             <v-timeline-item
-              :key="`version-${key}`"
-              :icon="$vuetify.icons.values.upload"
+              :icon="$icons.upload"
+              dot-color="primary"
+              icon-color="white"
               fill-dot
             >
-              <v-row justify="space-between">
+              <v-row justify="space-between" class="history-row">
                 <v-col cols="12" sm="9">
-                  <p>
+                  <p class="mb-0">
                     <version-download-link
-                      :versionId="key"
-                      :taskId="$route.params.taskId"
+                      :version-id="key"
+                      :task-id="$route.params.taskId"
                     >
-                      <span>Version {{ index + 1 }}</span>
+                      <span>Version {{ Number(index) + 1 }}</span>
                     </version-download-link>
                     uploaded
                     <template v-if="version.author">
@@ -86,25 +93,25 @@
                     </template>
                   </p>
                 </v-col>
-                <v-col class="text-right" sm="3" v-if="version.timestamp">{{
-                  formatTimestamp(version.timestamp)
-                }}</v-col>
+                <v-col
+                  v-if="version.timestamp"
+                  cols="12"
+                  sm="3"
+                  class="history-date text-sm-right text-left"
+                  >{{ formatTimestamp(version.timestamp) }}</v-col
+                >
               </v-row>
             </v-timeline-item>
             <v-timeline-item
-              :key="`resolution-${index}`"
-              :color="version.resolution.isApproved ? 'green' : 'red'"
               v-if="version.resolution"
-              :icon="
-                version.resolution.isApproved
-                  ? $vuetify.icons.values.check
-                  : $vuetify.icons.values.undo
-              "
+              :dot-color="version.resolution.isApproved ? 'green' : 'red'"
+              :icon="version.resolution.isApproved ? $icons.check : $icons.undo"
+              icon-color="white"
               fill-dot
             >
-              <v-row justify="space-between">
+              <v-row justify="space-between" class="history-row">
                 <v-col
-                  cols="9"
+                  cols="12"
                   sm="9"
                   :style="{ display: 'flex', alignItems: 'center' }"
                 >
@@ -114,17 +121,17 @@
                     </template>
                     <template v-else>
                       Disapproved by {{ getAuthor(version) }}:
-                      <span class="mb-0" v-if="version.resolution.feedback">
+                      <span v-if="version.resolution.feedback" class="mb-0">
                         {{ version.resolution.feedback }}
                       </span>
                     </template>
                   </div>
                 </v-col>
                 <v-col
-                  class="text-right"
-                  cols="3"
-                  sm="3"
                   v-if="version.resolution.timestamp"
+                  class="history-date text-sm-right text-left"
+                  cols="12"
+                  sm="3"
                 >
                   <p class="mb-0">
                     {{ formatTimestamp(version.resolution.timestamp) }}
@@ -140,43 +147,45 @@
               "
               :key="`resolution-${key}`"
             >
-              <template v-slot:icon>
+              <template #icon>
                 <v-avatar>
-                  <img :src="currentUser.photoURL" alt="user avatar" />
+                  <img
+                    :src="currentUser.photoURL || undefined"
+                    alt="user avatar"
+                  />
                 </v-avatar>
               </template>
               <v-form ref="form">
                 <v-textarea
                   v-model="form.feedback"
-                  outlined
+                  variant="outlined"
                   :rules="rules"
                   label="Feed back"
                 ></v-textarea>
                 <div :style="{ display: 'flex' }">
                   <v-menu
                     v-model="approveConfirmation"
-                    offset-x
-                    :nudge-width="200"
+                    location="end"
+                    min-width="200"
                   >
-                    <template v-slot:activator="{ on }">
-                      <v-btn class="success" v-on="on"> Approve </v-btn>
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" color="success">Approve</v-btn>
                     </template>
                     <v-card>
                       <v-list>
                         <v-list-item>
-                          <v-list-item-content>
-                            <v-list-item-title
-                              :style="{ whiteSpace: 'normal' }"
-                            >
-                              When you click Approve below, the file will be
-                              marked as final.
-                            </v-list-item-title>
-                          </v-list-item-content>
+                          <v-list-item-title :style="{ whiteSpace: 'normal' }">
+                            When you click Approve below, the file will be
+                            marked as final.
+                          </v-list-item-title>
                         </v-list-item>
                       </v-list>
                       <v-card-actions>
                         <v-spacer></v-spacer>
-                        <v-btn text @click="approveConfirmation = false">
+                        <v-btn
+                          variant="text"
+                          @click="approveConfirmation = false"
+                        >
                           Cancel
                         </v-btn>
                         <v-btn
@@ -190,28 +199,29 @@
                   </v-menu>
                   <v-menu
                     v-model="disapproveConfirmation"
-                    offset-x
-                    :nudge-width="200"
+                    location="end"
+                    min-width="200"
                   >
-                    <template v-slot:activator="{ on }">
-                      <v-btn class="error ml-2" v-on="on"> Disapprove </v-btn>
+                    <template #activator="{ props }">
+                      <v-btn v-bind="props" class="ml-2" color="error">
+                        Disapprove
+                      </v-btn>
                     </template>
                     <v-card>
                       <v-list>
                         <v-list-item>
-                          <v-list-item-content>
-                            <v-list-item-title
-                              :style="{ whiteSpace: 'normal' }"
-                            >
-                              When you click Disapprove below, another version
-                              will be requested from Track Editor.
-                            </v-list-item-title>
-                          </v-list-item-content>
+                          <v-list-item-title :style="{ whiteSpace: 'normal' }">
+                            When you click Disapprove below, another version
+                            will be requested from Track Editor.
+                          </v-list-item-title>
                         </v-list-item>
                       </v-list>
                       <v-card-actions>
                         <v-spacer></v-spacer>
-                        <v-btn text @click="disapproveConfirmation = false">
+                        <v-btn
+                          variant="text"
+                          @click="disapproveConfirmation = false"
+                        >
                           Cancel
                         </v-btn>
                         <v-btn
@@ -237,12 +247,12 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Watch } from 'vue-property-decorator';
-import { mapState } from 'vuex';
-import firebase from 'firebase/app';
-import 'firebase/database';
-import 'firebase/functions';
+import { Component, mixins, Watch, toNative } from 'vue-facing-decorator';
+import { type User } from 'firebase/auth';
+import { getDatabase, ref, serverTimestamp, update } from 'firebase/database';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import _ from 'lodash';
+import { store } from '@/store';
 import TaskDefinition from '@/components/TE/TaskDefinition.vue';
 import TaskMixin from '@/components/TE/TaskMixin';
 import FormatTime from '@/mixins/FormatTime';
@@ -257,15 +267,12 @@ enum State {
 @Component({
   name: 'Task',
   components: { TaskDefinition, VersionDownloadLink },
-  computed: {
-    ...mapState('user', ['currentUser']),
+  options: {
+    // The `title` option is consumed by the global page-title mixin.
+    title: ({ $route }: any) => `Track Editing Task ${$route.params.taskId}`,
   },
-  title: ({ $route }) => `Track Editing Task ${$route.params.taskId}`,
 })
-export default class Task extends Mixins<TaskMixin, FormatTime>(
-  TaskMixin,
-  FormatTime
-) {
+class Task extends mixins(TaskMixin, FormatTime) {
   task: any = {};
   State = State;
   state: State = State.LOADING;
@@ -277,7 +284,12 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
   approveConfirmation = false;
   disapproveConfirmation = false;
 
-  currentUser!: firebase.User;
+  // NOTE: `mapState` must not be passed via the `@Component({ computed })`
+  // option: vue-facing-decorator replaces the whole `computed` section with
+  // it, silently dropping every class getter (`versionsCount`, `fieldRules`).
+  get currentUser(): User {
+    return (store.state as any).user.currentUser as User;
+  }
 
   async mounted() {
     this.getTask();
@@ -287,22 +299,24 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
     try {
       await this.$rtdbBind(
         'task',
-        firebase.database().ref(`/TE/tasks/${this.$route.params.taskId}`)
+        ref(getDatabase(), `/TE/tasks/${this.$route.params.taskId}`)
       );
       this.state = State.LOADED;
-    } catch (e) {
+    } catch (_e) {
       this.state = State.ERROR;
     }
   }
 
   async onCancelClick() {
     try {
-      await firebase.functions().httpsCallable('TE-cancelAllotment')({
+      await httpsCallable(
+        getFunctions(),
+        'TE-cancelAllotment'
+      )({
         taskId: this.task['.key'],
       });
       this.task = _.merge({}, this.task, this.cancelData());
     } catch (e) {
-      // eslint-disable-next-line no-console
       console.error(e);
     }
   }
@@ -316,7 +330,7 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
     this.rules = this.fieldRules;
   }
 
-  async handleSubmitForm(isApproved = false, versionKey: string) {
+  async handleSubmitForm(isApproved = false, versionKey: string | number) {
     this.form.isApproved = isApproved;
     if (isApproved) {
       this.resetRules();
@@ -324,20 +338,21 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
       this.activateRules();
     }
     this.$nextTick(async () => {
-      if ((this.$refs as any).form[0].validate()) {
-        const versionToUpdate = `/TE/tasks/${this.$route.params.taskId}/versions/${versionKey}/resolution`;
-        await firebase
-          .database()
-          .ref(versionToUpdate)
-          .update({
-            ...this.form,
-            author: {
-              uid: this.currentUser.uid,
-              name: this.currentUser.displayName,
-              emailAddress: this.currentUser.email,
-            },
-            timestamp: firebase.database.ServerValue.TIMESTAMP,
-          });
+      // VForm.validate() is asynchronous in Vuetify 3+.
+      const { valid } = await (this.$refs as any).form[0].validate();
+      if (valid) {
+        const versionToUpdate = `/TE/tasks/${
+          this.$route.params.taskId as string
+        }/versions/${versionKey}/resolution`;
+        await update(ref(getDatabase(), versionToUpdate), {
+          ...this.form,
+          author: {
+            uid: this.currentUser.uid,
+            name: this.currentUser.displayName,
+            emailAddress: this.currentUser.email,
+          },
+          timestamp: serverTimestamp(),
+        });
       }
     });
   }
@@ -361,25 +376,58 @@ export default class Task extends Mixins<TaskMixin, FormatTime>(
     }
   }
 }
+export default toNative(Task);
 </script>
 
 <style scoped>
->>> .v-timeline {
+.status-row {
+  display: flex;
+  align-items: center;
+}
+
+.status-row h3 {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.allotted-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.allotted-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.allotted-cancel {
+  flex: 0 0 auto;
+}
+
+.task-history {
   max-width: 825px;
-  left: -22px;
+  row-gap: 8px;
 }
 
->>> .v-timeline:before {
-  height: 95%;
+.task-history :deep(.v-timeline-item__body) {
+  width: 100%;
+  justify-self: stretch;
+  min-width: 0;
 }
 
->>> .v-timeline .v-timeline-item__body {
-  right: 12px;
+.task-history :deep(.v-timeline-item:first-child > .v-timeline-item__body),
+.task-history :deep(.v-timeline-item:first-child > .v-timeline-divider) {
+  padding-block-start: 0;
 }
 
-@media screen and (min-width: 600px) {
-  >>> .v-timeline:before {
-    height: 94%;
-  }
+.history-row p {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.history-date {
+  white-space: nowrap;
 }
 </style>

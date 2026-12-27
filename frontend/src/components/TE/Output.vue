@@ -1,12 +1,13 @@
 <template>
-  <div :style="{ paddingTop: '4px' }" v-if="item.versions">
+  <div v-if="item.versions" :style="{ paddingTop: '4px' }">
     <div class="pb-2">
       <v-avatar color="blue" size="26">
-        <v-icon size="14" class="white--text">
-          {{ $vuetify.icons.values.upload }}
-        </v-icon>
+        <v-icon :icon="$icons.upload" size="14" color="white" />
       </v-avatar>
-      <version-download-link :taskId="item['.key']" :versionId="lastVersion.id">
+      <version-download-link
+        :task-id="item['.key']"
+        :version-id="lastVersion.id"
+      >
         Version {{ versionNumber }}
       </version-download-link>
     </div>
@@ -15,7 +16,7 @@
 </template>
 
 <script lang="ts">
-import { Component, Mixins, Prop } from 'vue-property-decorator';
+import { Component, mixins, Prop, toNative } from 'vue-facing-decorator';
 import LastVersionMixin from '@/components/TE/LastVersionMixin';
 import FormatTime from '@/mixins/FormatTime';
 import VersionDownloadLink from '@/components/TE/VersionDownloadLink.vue';
@@ -24,10 +25,7 @@ import VersionDownloadLink from '@/components/TE/VersionDownloadLink.vue';
   name: 'Output',
   components: { VersionDownloadLink },
 })
-export default class Output extends Mixins<LastVersionMixin, FormatTime>(
-  LastVersionMixin,
-  FormatTime
-) {
+class Output extends mixins(LastVersionMixin, FormatTime) {
   @Prop() item!: any;
   @Prop() value!: string;
 
@@ -39,6 +37,7 @@ export default class Output extends Mixins<LastVersionMixin, FormatTime>(
     return this.getVersionsCount(this.item);
   }
 }
+export default toNative(Output);
 </script>
 
 <style scoped></style>

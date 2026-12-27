@@ -1,19 +1,19 @@
 <template>
   <v-textarea
-    :value="getValue()"
+    :model-value="getValue()"
     v-bind="fieldProps"
-    @input="handleInput"
+    @update:model-value="handleInput"
   ></v-textarea>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Mixins } from 'vue-property-decorator';
+import { Component, Prop, mixins, toNative } from 'vue-facing-decorator';
 import ItemPath from '@/mixins/ItemPath';
 
 @Component({
   name: 'TextArea',
 })
-export default class TextArea extends Mixins<ItemPath>(ItemPath) {
+class TextArea extends mixins(ItemPath) {
   @Prop({ default: () => ({}) })
   fieldProps!: any;
   @Prop() itemIndex!: any;
@@ -22,6 +22,7 @@ export default class TextArea extends Mixins<ItemPath>(ItemPath) {
     this.updateForm(this.itemPath, value);
   }
 }
+export default toNative(TextArea);
 </script>
 
 <style scoped></style>

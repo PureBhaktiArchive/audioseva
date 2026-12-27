@@ -1,27 +1,35 @@
 <template>
   <v-radio-group
-    :value="formData()"
+    :model-value="formData()"
     v-bind="$attrs"
-    @change="handleRadioSelect"
+    density="compact"
+    @update:model-value="handleRadioSelect"
   >
     <v-radio
-      v-for="(field, index) in fields"
+      v-for="(field, index) in normalizedFields"
       :key="index"
-      :value="getValue(field)"
+      :value="field.value"
     >
-      <div v-html="getLabel(field)" slot="label"></div>
+      <template #label>
+        <span>
+          <template v-if="field.description">
+            <strong>{{ field.label }}</strong> - {{ field.description }}
+          </template>
+          <template v-else>{{ field.label }}</template>
+        </span>
+      </template>
     </v-radio>
   </v-radio-group>
 </template>
 
 <script lang="ts">
-import { Component, Prop, Vue } from 'vue-property-decorator';
+import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
 import _ from 'lodash';
 
 @Component({
   name: 'RadioGroup',
 })
-export default class RadioGroup extends Vue {
+class RadioGroup extends Vue {
   @Prop() updateForm!: any;
   @Prop() fields!: any[];
   @Prop() updatePath!: string;
@@ -31,18 +39,17 @@ export default class RadioGroup extends Vue {
     this.updateForm(this.updatePath, value);
   }
 
-  getLabel(field: any) {
-    return typeof field === 'string' ? field : field.label;
-  }
-
-  getValue(field: any) {
-    return typeof field === 'string' ? field : field.value;
+  get normalizedFields() {
+    return this.fields.map((field) =>
+      typeof field === 'string' ? { label: field, value: field } : field
+    );
   }
 
   formData() {
     return _.get(this.form, this.updatePath);
   }
 }
+export default toNative(RadioGroup);
 </script>
 
 <style scoped></style>

@@ -1,23 +1,33 @@
 <template>
-  <v-expansion-panels class="pt-3">
+  <v-expansion-panels class="pt-3" flat variant="accordion">
     <v-expansion-panel>
-      <v-expansion-panel-header class="pl-0"
-        >Guidelines</v-expansion-panel-header
-      >
-      <v-expansion-panel-content>
+      <v-expansion-panel-title class="pl-0" hide-actions>
+        <template #default="{ expanded }">
+          <span class="d-inline-flex align-center">
+            Guidelines
+            <v-icon
+              :icon="expanded ? '$collapse' : '$expand'"
+              size="small"
+              class="ml-2"
+            />
+          </span>
+        </template>
+      </v-expansion-panel-title>
+      <v-expansion-panel-text>
         <slot></slot>
-      </v-expansion-panel-content>
+      </v-expansion-panel-text>
     </v-expansion-panel>
   </v-expansion-panels>
 </template>
 
 <script lang="ts">
-import { Component, Vue } from 'vue-property-decorator';
+import { Component, Vue, toNative } from 'vue-facing-decorator';
 
 @Component({
   name: 'Guidelines',
 })
-export default class GuideLines extends Vue {}
+class GuideLines extends Vue {}
+export default toNative(GuideLines);
 </script>
 
 <style scoped></style>
