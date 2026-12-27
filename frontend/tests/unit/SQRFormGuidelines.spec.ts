@@ -16,6 +16,9 @@ describe('SQRFormGuidelines', () => {
     expect(wrapper.find('.v-expansion-panels').classes()).toContain(
       'v-expansion-panels--flat'
     );
+    expect(
+      wrapper.find('.v-expansion-panel-title .d-inline-flex .v-icon').exists()
+    ).toBe(true);
 
     await wrapper.find('button').trigger('click');
     await nextTick();
