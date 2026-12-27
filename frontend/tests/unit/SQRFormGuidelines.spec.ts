@@ -13,6 +13,10 @@ describe('SQRFormGuidelines', () => {
       slots: { default: 'Guidelines text here' },
     });
 
+    expect(wrapper.find('.v-expansion-panels').classes()).toContain(
+      'v-expansion-panels--flat'
+    );
+
     await wrapper.find('button').trigger('click');
     await nextTick();
 

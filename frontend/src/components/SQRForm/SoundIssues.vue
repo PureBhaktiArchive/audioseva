@@ -38,12 +38,7 @@
         </v-row>
       </v-card-text>
     </v-card>
-    <v-btn
-      class="ma-0"
-      :color="disabled ? undefined : 'success'"
-      :disabled="disabled"
-      @click="addField"
-    >
+    <v-btn class="ma-0" color="success" :disabled="disabled" @click="addField">
       Add Sound Issue
     </v-btn>
   </div>

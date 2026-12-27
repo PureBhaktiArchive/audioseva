@@ -1,8 +1,8 @@
 <template>
   <v-icon
     :icon="$icons.delete"
-    :color="buttonProps?.disabled ? undefined : 'error'"
-    v-bind="buttonProps"
+    :color="disabled ? undefined : 'error'"
+    :disabled="disabled"
     @click="handleDelete"
   />
 </template>
@@ -14,14 +14,16 @@ import { Component, Prop, Vue, toNative } from 'vue-facing-decorator';
   name: 'DeleteButton',
 })
 class Button extends Vue {
-  @Prop() buttonProps!: any;
+  @Prop({ default: false }) disabled!: boolean;
   @Prop() item!: any;
   @Prop() updatePath!: string;
   @Prop() removeField!: any;
   @Prop() value!: any;
 
   handleDelete() {
-    if (this.buttonProps?.disabled) return;
+    // Vuetify blocks pointer events on disabled icons, but keep the guard for
+    // programmatic clicks (for example, from tests).
+    if (this.disabled) return;
     this.removeField(`${this.updatePath}.${this.item}`);
   }
 }

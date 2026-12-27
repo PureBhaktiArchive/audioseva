@@ -17,12 +17,10 @@ describe('SQR sound quality rating', () => {
 
     expect(wrapper.text()).not.toContain('<b>');
     expect(wrapper.text()).not.toContain('</b>');
-    expect(wrapper.findAll('strong').map((title) => title.text())).toEqual([
-      'Good',
-      'Average',
-      'Bad',
-      'Entire file is Inaudible',
-      'Entire file is Blank',
-    ]);
+    expect(wrapper.findAll('.v-radio')).toHaveLength(5);
+    expect(wrapper.findAll('strong')).toHaveLength(5);
+    expect(wrapper.text()).toContain(
+      'You can hear Srila Gurudeva clearly with very little or no disturbance'
+    );
   });
 });

@@ -221,16 +221,25 @@ test('SQR form loads its allotment and submits a report to RTDB', async ({
   const soundIssueCard = page
     .locator('.v-card')
     .filter({ hasText: 'Sound issue #1' });
-  const cardBox = await soundIssueCard.boundingBox();
-  const viewportWidth = page.viewportSize()?.width ?? 0;
+  const [mainBox, cardBox, beginningBox, descriptionBox] = await Promise.all([
+    page.locator('.v-main > .v-container').boundingBox(),
+    soundIssueCard.boundingBox(),
+    soundIssueCard.getByLabel('Beginning', { exact: true }).boundingBox(),
+    soundIssueCard.getByLabel('Description', { exact: true }).boundingBox(),
+  ]);
+  expect(mainBox).not.toBeNull();
   expect(cardBox).not.toBeNull();
-  expect(cardBox.width).toBeGreaterThan(viewportWidth * 0.85);
-
-  const descriptionBox = await soundIssueCard
-    .getByLabel('Description', { exact: true })
-    .boundingBox();
+  expect(beginningBox).not.toBeNull();
   expect(descriptionBox).not.toBeNull();
+  if (!mainBox || !cardBox || !beginningBox || !descriptionBox) {
+    throw new Error('SQR layout elements are missing');
+  }
+
+  expect(cardBox.width).toBeGreaterThan(mainBox.width * 0.9);
   expect(descriptionBox.width).toBeGreaterThan(cardBox.width * 0.8);
+  expect(descriptionBox.y).toBeGreaterThanOrEqual(
+    beginningBox.y + beginningBox.height
+  );
 
   await page.getByLabel('Beginning', { exact: true }).fill('00:15');
   // The form state is updated through a debounced handler.

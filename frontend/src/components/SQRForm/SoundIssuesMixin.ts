@@ -69,9 +69,7 @@ export default class SoundIssuesMixin extends mixins(FormField) {
         props: {
           removeField: this.removeField,
           updatePath: this.updatePath,
-          buttonProps: {
-            disabled: this.disabled,
-          },
+          disabled: this.disabled,
         },
       },
       description: {

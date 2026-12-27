@@ -5,15 +5,15 @@
     @update:model-value="handleRadioSelect"
   >
     <v-radio
-      v-for="(field, index) in fields"
+      v-for="(field, index) in normalizedFields"
       :key="index"
-      :value="getValue(field)"
+      :value="field.value"
     >
       <template #label>
-        <template v-if="getDescription(field)">
-          <strong>{{ getLabel(field) }}</strong> - {{ getDescription(field) }}
+        <template v-if="field.description">
+          <strong>{{ field.label }}</strong> - {{ field.description }}
         </template>
-        <template v-else>{{ getLabel(field) }}</template>
+        <template v-else>{{ field.label }}</template>
       </template>
     </v-radio>
   </v-radio-group>
@@ -36,16 +36,10 @@ class RadioGroup extends Vue {
     this.updateForm(this.updatePath, value);
   }
 
-  getLabel(field: any) {
-    return typeof field === 'string' ? field : field.label;
-  }
-
-  getDescription(field: any) {
-    return typeof field === 'string' ? undefined : field.description;
-  }
-
-  getValue(field: any) {
-    return typeof field === 'string' ? field : field.value;
+  get normalizedFields() {
+    return this.fields.map((field) =>
+      typeof field === 'string' ? { label: field, value: field } : field
+    );
   }
 
   formData() {
