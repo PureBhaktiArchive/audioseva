@@ -69,7 +69,9 @@ describe('SQR sound issue fields', () => {
       .find('.v-icon');
     expect(deleteIcon.classes()).toContain('v-icon--disabled');
     expect(deleteIcon.classes()).not.toContain('text-error');
-    expect(wrapper.find('.v-btn').classes()).toContain('v-btn--disabled');
+    const addButton = wrapper.find('.v-btn');
+    expect(addButton.classes()).toContain('v-btn--disabled');
+    expect(addButton.classes()).not.toContain('bg-success');
 
     await wrapper.findComponent({ name: 'DeleteButton' }).trigger('click');
 

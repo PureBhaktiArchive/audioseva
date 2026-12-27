@@ -1,7 +1,7 @@
 <template>
   <div>
     <v-container fluid>
-      <h2>{{ pageTitle }}</h2>
+      <h2 class="ma-0">{{ pageTitle }}</h2>
     </v-container>
     <div v-if="isLoadingForm" class="d-flex justify-center">
       <v-progress-circular indeterminate />
@@ -24,10 +24,14 @@
     </p>
     <v-form v-else ref="form" @submit.prevent="handleSubmit">
       <v-container fluid>
-        <v-alert v-if="finalizedSubmissionError" type="warning">
+        <v-alert
+          v-if="finalizedSubmissionError"
+          type="warning"
+          density="compact"
+        >
           {{ finalizedSubmissionError }}
         </v-alert>
-        <v-row>
+        <v-row density="compact">
           <v-col>
             <v-list class="cancel-list">
               <cancel-list-item
@@ -46,8 +50,14 @@
           </v-col>
           <template v-if="!isCancelChecked && Object.keys(form).length">
             <v-col cols="12">
-              <h3>A. Audio File Name</h3>
-              <v-text-field disabled :model-value="$route.params.fileName">
+              <h3 class="ma-0 mb-2">A. Audio File Name</h3>
+              <v-text-field
+                disabled
+                variant="underlined"
+                density="compact"
+                hide-details
+                :model-value="$route.params.fileName"
+              >
               </v-text-field>
             </v-col>
             <fields
@@ -56,7 +66,7 @@
               :update-form="debounceUpdateForm"
               :remove-field="removeField"
             ></fields>
-            <v-row class="sticky">
+            <v-row class="sticky" density="compact">
               <v-col
                 cols="12"
                 sm="6"
@@ -554,11 +564,6 @@ export default toNative(Form);
 </script>
 
 <style scoped>
-:deep(.cancel-list .v-list-item) {
-  padding-left: 0;
-  padding-right: 0;
-}
-
 :deep(.v-card .v-input) {
   padding-top: 0;
   margin-top: 0;

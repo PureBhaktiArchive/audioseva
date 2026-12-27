@@ -6,14 +6,14 @@
       class="my-3"
     >
       <v-card-title class="d-flex align-center justify-space-between">
-        <h3>Unwanted part #{{ index + 1 }}</h3>
+        <h3 class="ma-0">Unwanted part #{{ index + 1 }}</h3>
         <delete-button v-bind="getFieldProps('actions', item)" />
       </v-card-title>
       <v-divider></v-divider>
       <v-card-text>
-        <v-row>
+        <v-row density="compact">
           <v-col cols="12" md="6">
-            <v-row>
+            <v-row density="compact">
               <v-col cols="6">
                 <text-field
                   v-bind="getFieldProps('beginning', item)"
@@ -37,7 +37,12 @@
         </v-row>
       </v-card-text>
     </v-card>
-    <v-btn class="ma-0" color="success" :disabled="disabled" @click="addField">
+    <v-btn
+      class="ma-0"
+      :color="disabled ? undefined : 'success'"
+      :disabled="disabled"
+      @click="addField"
+    >
       Add Unwanted Part
     </v-btn>
   </div>

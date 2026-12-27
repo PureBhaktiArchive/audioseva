@@ -2,6 +2,7 @@
   <v-radio-group
     :model-value="selectedField"
     v-bind="fieldProps"
+    density="compact"
     @update:model-value="handleRadioSelect"
   >
     <template v-for="(field, index) in fields" :key="index">

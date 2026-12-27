@@ -2,6 +2,7 @@
   <v-radio-group
     :model-value="formData()"
     v-bind="$attrs"
+    density="compact"
     @update:model-value="handleRadioSelect"
   >
     <v-radio
@@ -10,10 +11,12 @@
       :value="field.value"
     >
       <template #label>
-        <template v-if="field.description">
-          <strong>{{ field.label }}</strong> - {{ field.description }}
-        </template>
-        <template v-else>{{ field.label }}</template>
+        <span>
+          <template v-if="field.description">
+            <strong>{{ field.label }}</strong> - {{ field.description }}
+          </template>
+          <template v-else>{{ field.label }}</template>
+        </span>
       </template>
     </v-radio>
   </v-radio-group>

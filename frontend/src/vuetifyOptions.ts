@@ -27,5 +27,12 @@ export default {
   },
   theme: {
     defaultTheme: 'light',
+    themes: {
+      light: {
+        variables: {
+          'disabled-opacity': 0.6,
+        },
+      },
+    },
   },
 } as any;

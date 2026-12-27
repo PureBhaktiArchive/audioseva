@@ -1,8 +1,8 @@
 <template>
   <v-col :style="{ minWidth: '100%' }">
-    <v-row>
+    <v-row density="compact">
       <v-col class="my-2" cols="12">
-        <h3>B. Sound Quality Rating</h3>
+        <h3 class="ma-0 mb-2">B. Sound Quality Rating</h3>
         <s-q-r-field
           v-bind="$attrs"
           :form="form"
@@ -26,7 +26,7 @@
       </v-col>
 
       <v-col class="my-2" cols="12">
-        <h3>C. Unwanted parts to be cut</h3>
+        <h3 class="ma-0 mb-2">C. Unwanted parts to be cut</h3>
         <unwanted-parts
           v-bind="$attrs"
           :form="form"
@@ -63,7 +63,7 @@
       </v-col>
 
       <v-col class="my-2" cols="12">
-        <h3>D. Sound issues</h3>
+        <h3 class="ma-0 mb-2">D. Sound issues</h3>
         <sound-issues
           v-bind="$attrs"
           :form="form"
@@ -99,7 +99,7 @@
       </v-col>
 
       <v-col class="my-2" cols="12">
-        <h3>E. Comments</h3>
+        <h3 class="ma-0 mb-2">E. Comments</h3>
         <text-area
           :form="form"
           :update-form="updateForm"
