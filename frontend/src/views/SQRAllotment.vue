@@ -67,6 +67,7 @@
                 />
                 <v-row>
                   <v-col
+                    class="py-3"
                     :style="{
                       display: 'flex',
                       alignItems: 'center',
@@ -79,6 +80,8 @@
                       :value="file"
                       :loading="!files"
                       class="mr-2"
+                      density="compact"
+                      hide-details
                     >
                       <template #label>
                         <code>{{ file.name }}</code>

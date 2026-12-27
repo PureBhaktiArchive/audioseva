@@ -2,6 +2,15 @@
   text-transform: uppercase;
 }
 
+code,
+kbd {
+  display: inline-block;
+  padding: 3px 5px;
+  font-size: 85%;
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
 .v-input--checkbox .v-label {
   user-select: text;
 }

@@ -804,6 +804,121 @@ test('TE allotment has full navigation labels and readable status chips', async 
   expect(pageErrors).toEqual([]);
 });
 
+test('SQR allotment shows language hint and compact aligned file rows', async ({
+  page,
+}) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.route('**/User-getAssignees', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: [
+          {
+            id: 'assignee@example.test',
+            emailAddress: 'assignee@example.test',
+            name: 'E2E Assignee',
+            languages: ['English'],
+          },
+        ],
+      }),
+    })
+  );
+  await page.route('**/SQR-getLists', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ result: ['DIGIXX', 'DIGI03'] }),
+    })
+  );
+  await page.route('**/SQR-getSpareFiles', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        result: [
+          {
+            name: 'DIGIXX-4006',
+            date: '4006',
+            language: 'Bengali',
+            notes: '',
+          },
+          {
+            name: 'DIGIXX-4008',
+            date: '4008',
+            language: 'Bengali',
+            notes: '',
+          },
+        ],
+      }),
+    })
+  );
+
+  await page.goto('/login');
+  await page.evaluate(
+    async (customToken) => {
+      const { signInWithE2eToken } =
+        await import('/tests/e2e/firebase-auth-helper.js');
+      await signInWithE2eToken(customToken);
+    },
+    makeCustomToken('e2e-sqr-allotment', {
+      roles: { SQR: { coordinator: true } },
+    })
+  );
+
+  await page.goto('/sqr/allot');
+  await expect(
+    page.getByRole('heading', { name: 'SQR Allotment' })
+  ).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Select an assignee' }).click();
+  await page.getByText('E2E Assignee', { exact: true }).last().click();
+  await expect(
+    page.getByText('Languages: English', { exact: true })
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'DIGIXX', exact: true }).click();
+  const fileRows = page.locator('.v-checkbox code');
+  await expect(fileRows).toHaveCount(2);
+  await expect(page.getByText('DIGIXX-4006', { exact: true })).toBeVisible();
+
+  const codeInfo = await fileRows.first().evaluate((element) => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return {
+      background: style.backgroundColor,
+      paddingLeft: style.paddingLeft,
+      borderRadius: style.borderRadius,
+      rect: { top: rect.top, bottom: rect.bottom, right: rect.right },
+    };
+  });
+  expect(codeInfo.background).toBe('rgba(0, 0, 0, 0.05)');
+  expect(codeInfo.paddingLeft).toBe('5px');
+  expect(parseFloat(codeInfo.borderRadius)).toBeGreaterThan(0);
+
+  const summaryInfo = await fileRows
+    .first()
+    .locator('xpath=ancestor::div[contains(@class,"v-col")]/span')
+    .evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, left: rect.left };
+    });
+  expect(summaryInfo.left).toBeGreaterThan(codeInfo.rect.right);
+  const codeCenter = (codeInfo.rect.top + codeInfo.rect.bottom) / 2;
+  const summaryCenter = (summaryInfo.top + summaryInfo.bottom) / 2;
+  expect(Math.abs(codeCenter - summaryCenter)).toBeLessThanOrEqual(2);
+
+  const rowHeight = await page
+    .locator('.v-checkbox')
+    .first()
+    .evaluate((element) => element.getBoundingClientRect().height);
+  expect(rowHeight).toBeLessThanOrEqual(48);
+
+  expect(pageErrors).toEqual([]);
+});
+
 test('TE checker uploads a valid task file to Storage', async ({ page }) => {
   const taskId = 'E2E-001-1';
   const seedResponse = await page.request.put(

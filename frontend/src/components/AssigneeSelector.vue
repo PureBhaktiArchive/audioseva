@@ -22,8 +22,8 @@
         </v-list-item-subtitle>
       </v-list-item>
     </template>
-    <template #message>
-      <slot name="message"></slot>
+    <template #message="{ message }">
+      <slot name="message">{{ message }}</slot>
     </template>
     <template #no-data>
       <div v-if="loading" class="pa-2">Loading Assignees</div>
