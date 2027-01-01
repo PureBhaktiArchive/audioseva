@@ -38,7 +38,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
-    "@types/bluebird": "3.5.36",
+    "@types/bluebird": "3.5.42",
     "@types/lodash": "4.17.14",
     "@types/moment-timezone": "0.5.13",
     "@types/node": "24.19.4",
