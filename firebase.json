@@ -49,5 +49,7 @@
       "public": "TR/dist"
     }
   ],
-  "functions": {}
+  "functions": {
+    "runtime": "nodejs22"
+  }
 }

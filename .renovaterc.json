@@ -25,10 +25,6 @@
       "dependencyDashboardApproval": true
     },
     {
-      "matchDepTypes": ["engines"],
-      "rangeStrategy": "auto"
-    },
-    {
       "matchSourceUrls": ["https://github.com/primefaces/primevue"],
       "groupName": "primevue monorepo",
       "matchUpdateTypes": ["digest", "patch", "minor", "major"]
@@ -45,11 +41,6 @@
       "matchPackageNames": ["@types/node"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": false
-    },
-    {
-      "matchFileNames": ["functions/**"],
-      "matchDepTypes": ["engines"],
-      "enabled": false
     },
     {
       "matchFileNames": ["functions/**"],
