@@ -11,9 +11,6 @@
     "logs": "firebase functions:log"
   },
   "main": "lib/index.js",
-  "engines": {
-    "node": "22"
-  },
   "dependencies": {
     "@directus/sdk": "13.0.2",
     "@google-cloud/pubsub": "4.11.0",

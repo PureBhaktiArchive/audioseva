@@ -12,9 +12,6 @@
     "lint": "eslint",
     "install:locally": "npm link"
   },
-  "engines": {
-    "node": ">=22"
-  },
   "dependencies": {
     "async": "3.2.6",
     "dsforest": "1.0.0",

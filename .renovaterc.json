@@ -19,13 +19,10 @@
     "schedule": ["at any time"],
     "dependencyDashboardApproval": false
   },
-  "major": {
-    "dependencyDashboardApproval": true
-  },
   "packageRules": [
     {
-      "matchDepTypes": ["engines"],
-      "rangeStrategy": "auto"
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
     },
     {
       "matchSourceUrls": ["https://github.com/primefaces/primevue"],
@@ -39,6 +36,17 @@
     {
       "groupName": "linters",
       "matchPackageNames": ["/prettier-plugin-/"]
+    },
+    {
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": false
+    },
+    {
+      "matchFileNames": ["functions/**"],
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     }
   ]
 }

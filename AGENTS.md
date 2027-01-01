@@ -3,6 +3,7 @@
 ## Repository layout
 
 - Independent projects share one Firebase project; there is no root npm workspace. Run npm commands from the relevant project directory.
+- CI and deployment build on the latest Node.js LTS (`lts/*`). Do not add `engines` to project `package.json` files: the Cloud Functions runtime is selected in `firebase.json` (`functions.runtime`) and is updated manually when Firebase supports a new runtime.
 - CI covers `frontend/`, `functions/`, `TR/`, `cli/`, and `gas/`. It does not test `CR/` or `website/`; `CR/` is static Firebase Hosting content, while `website/` is a Drupal theme.
 - CI runs `npm ci` → `npx prettier --check .` → `npm run lint --if-present -- --no-fix` → `npm run typecheck --if-present` → `npm run build --if-present` → `npm run test --if-present -- --ci` (for `frontend`: `npm run test` without `--ci`, then Playwright e2e via `npm run test:e2e`).
 
