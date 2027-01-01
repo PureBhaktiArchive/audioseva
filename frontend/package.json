@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "packageManager": "npm@11.21.3",
   "scripts": {
     "serve": "vite --host 0.0.0.0",
     "build": "vite build",
@@ -15,9 +14,6 @@
     "test:e2e": "firebase emulators:exec --config ../firebase.e2e.json --project demo-audioseva-e2e --only auth,database,storage \"npm run test:e2e:browser\"",
     "test:e2e:browser": "playwright test --config playwright.config.js",
     "test:unit": "npm run test"
-  },
-  "engines": {
-    "node": "24.23.0"
   },
   "dependencies": {
     "@casl/ability": "7.1.4",
