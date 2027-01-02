@@ -27,7 +27,7 @@
     "spark-md5": "3.0.2",
     "vue": "3.5.49",
     "vue-facing-decorator": "4.0.1",
-    "vue-router": "5.6.1",
+    "vue-router": "5.7.7",
     "vuetify": "4.3.6",
     "vuex": "4.1.0"
   },
