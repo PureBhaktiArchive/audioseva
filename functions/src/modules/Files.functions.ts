@@ -31,12 +31,28 @@ import { coordinatorTimezone, trackEditingSpreadsheetId } from '../params';
 
 const app = express();
 
+const allowedDownloadBuckets: BucketName[] = ['original', 'edited', 'restored'];
+
 app.get(
-  '/download/:bucket(original|edited|restored)?/:fileName',
+  '/download{/:bucket}/:fileName',
   asyncHandler(async ({ params: { bucket, fileName } }, res) => {
+    const bucketName = Array.isArray(bucket) ? bucket[0] : bucket;
+    const fileNameValue = Array.isArray(fileName) ? fileName[0] : fileName;
+    if (
+      bucketName &&
+      !allowedDownloadBuckets.includes(bucketName as BucketName)
+    ) {
+      res
+        .status(404)
+        .send('File is not found, please contact the coordinator.');
+      return;
+    }
     try {
       const file = await StorageManager.getMostRecentFile(
-        StorageManager.getCandidateFiles(fileName, bucket as BucketName)
+        StorageManager.getCandidateFiles(
+          fileNameValue,
+          bucketName as BucketName
+        )
       );
 
       if (file) {
@@ -53,16 +69,19 @@ app.get(
            * Adding “SEd” suffix for restored files to visually distinguish them
            * and verify that the downloaded file was actually sound-engineered.
            */
-          promptSaveAs: `${path.basename(fileName, path.extname(fileName))}${
+          promptSaveAs: `${path.basename(
+            fileNameValue,
+            path.extname(fileNameValue)
+          )}${
             file.bucket.name.startsWith('restored') ? '.SEd' : ''
           }${path.extname(file.name)}`,
         });
-        console.log(`Redirecting ${bucket}/${fileName} to ${url}`);
+        console.log(`Redirecting ${bucketName}/${fileNameValue} to ${url}`);
         res.redirect(307, url);
       } else {
         console.warn(
-          `File ${fileName} is not found`,
-          bucket ? `in the ${bucket} bucket` : ''
+          `File ${fileNameValue} is not found`,
+          bucketName ? `in the ${bucketName} bucket` : ''
         );
         res
           .status(404)

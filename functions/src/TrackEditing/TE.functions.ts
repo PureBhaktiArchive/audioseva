@@ -285,8 +285,12 @@ export const download = functions.https.onRequest(
   express().get(
     '/te/tasks/:taskId/versions/:versionId/file',
     asyncHandler(async ({ params: { taskId, versionId } }, res) => {
+      const taskIdValue = Array.isArray(taskId) ? taskId[0] : taskId;
+      const versionIdValue = Array.isArray(versionId)
+        ? versionId[0]
+        : versionId;
       const repository = new TasksRepository();
-      const task = await repository.getTask(taskId);
+      const task = await repository.getTask(taskIdValue);
 
       if (!task) {
         res
@@ -295,7 +299,7 @@ export const download = functions.https.onRequest(
         return;
       }
 
-      const version = task.versions?.[versionId];
+      const version = task.versions?.[versionIdValue];
       if (!version) {
         res
           .status(404)
