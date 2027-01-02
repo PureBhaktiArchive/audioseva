@@ -97,7 +97,8 @@ async function getAccessToken(signedJwt: string): Promise<string> {
     return data.access_token;
   } catch (err) {
     throw new Error(
-      `Failed to generate Google Cloud Domain Wide Delegation OAuth 2.0 Access Token: ${err}`
+      `Failed to generate Google Cloud Domain Wide Delegation OAuth 2.0 Access Token: ${err}`,
+      { cause: err }
     );
   }
 }

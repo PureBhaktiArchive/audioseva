@@ -1,14 +1,14 @@
 {
   "name": "audioseva-appsscript",
   "devDependencies": {
-    "@eslint/js": "9.17.0",
+    "@eslint/js": "10.0.1",
     "@types/google-apps-script": "2.0.19",
-    "eslint": "9.17.0",
-    "eslint-config-prettier": "9.1.0",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.3.0",
     "globals": "17.15.1",
     "prettier": "3.4.2",
     "typescript": "5.3.3",
-    "typescript-eslint": "8.19.1"
+    "typescript-eslint": "8.79.0"
   },
   "scripts": {
     "build": "tsc",
