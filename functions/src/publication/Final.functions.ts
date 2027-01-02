@@ -3,7 +3,7 @@
  */
 
 import { createItem, readItems, updateItem } from '@directus/sdk';
-import contentDisposition from 'content-disposition';
+import { create as createContentDisposition } from 'content-disposition';
 import { getDatabase } from 'firebase-admin/database';
 import { getFunctions } from 'firebase-admin/functions';
 import { getStorage } from 'firebase-admin/storage';
@@ -38,7 +38,7 @@ const getPublicFile = (id: number) =>
 
 const composeStorageMetadata = (fileName: string, md5Hash: string) => ({
   contentType: 'audio/mpeg',
-  contentDisposition: contentDisposition(fileName),
+  contentDisposition: createContentDisposition(path.basename(fileName)),
   metadata: {
     sourceMd5Hash: md5Hash,
   },
