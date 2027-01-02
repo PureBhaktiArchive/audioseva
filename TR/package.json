@@ -10,17 +10,17 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@primevue/themes": "4.2.5",
+    "@primeuix/themes": "2.0.3",
     "firebase": "13.4.0",
     "luxon": "3.7.2",
-    "primevue": "4.2.5",
+    "primevue": "4.5.5",
     "vue": "3.5.49"
   },
   "devDependencies": {
-    "@types/node": "24.19.5",
     "@eslint/js": "10.0.1",
     "@iconify/json": "2.2.575",
     "@iconify/tailwind": "1.2.0",
+    "@types/node": "24.19.5",
     "@vitejs/plugin-vue": "6.1.2",
     "autoprefixer": "10.4.27",
     "eslint": "10.17.0",
