@@ -16,7 +16,7 @@ Vue 3 + Vite + PrimeVue 4 + Tailwind. No test framework configured.
 - **User-facing errors:** PrimeVue Toast service (`toast.add({ severity: 'error', ... })`).
 - **Firebase functions** called via `httpsCallable(getFunctions(), 'TR-getName')`.
 - ESLint ignores `*.ts` files and `dist/`.
-- Tailwind custom colors defined in `tailwind.config.js`; classes sorted via `prettier-plugin-tailwindcss`.
+- Tailwind 4 is configured in `src/assets/styles.css`; classes are sorted via `prettier-plugin-tailwindcss`.
 
 ## Key files
 

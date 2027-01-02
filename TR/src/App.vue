@@ -81,8 +81,8 @@ const selectedStage = ref(/** @type {Stage} */ (null));
 watch(
   selectedAssignee,
   (assignee) =>
+    // Selecting a primary language of an assignee by default
     (
-      // Selecting a primary language of an assignee by default
       (selectedLanguage.value = assignee ? assignee.languages?.[0] : null),
       (selectedStage.value = stages.value?.[0])
     )
@@ -315,7 +315,7 @@ const allot = async () => {
       ></ProgressBar>
       <!-- Files -->
       <ul
-        class="flex w-full select-none flex-col gap-2"
+        class="flex w-full flex-col gap-2 select-none"
         v-else-if="filteredFiles.length > 0"
       >
         <li
@@ -347,7 +347,7 @@ const allot = async () => {
             ></StatusChip>
             <span
               v-if="file.latestAssignee"
-              class="overflow-x-hidden overflow-ellipsis text-nowrap text-sm"
+              class="overflow-x-hidden text-sm text-nowrap text-ellipsis"
             >
               {{ file.latestAssignee }}
             </span>
@@ -393,7 +393,7 @@ const allot = async () => {
               ></Tag>
               <span
                 v-else-if="part.latestAssignee"
-                class="overflow-x-hidden overflow-ellipsis text-nowrap text-sm"
+                class="overflow-x-hidden text-sm text-nowrap text-ellipsis"
               >
                 {{ part.latestAssignee }}
               </span>
@@ -415,7 +415,7 @@ const allot = async () => {
           <InputText
             placeholder="Enter an allotment message (optional)"
             v-model="message"
-            class="flex-grow"
+            class="grow"
             :disabled="allotmentInProgress"
           ></InputText>
           <span

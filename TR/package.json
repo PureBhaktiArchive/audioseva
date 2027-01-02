@@ -19,18 +19,17 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@iconify/json": "2.2.575",
-    "@iconify/tailwind": "1.2.0",
+    "@iconify/tailwind4": "1.2.3",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "24.19.5",
     "@vitejs/plugin-vue": "6.1.2",
-    "autoprefixer": "10.4.27",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.3.0",
     "eslint-plugin-vue": "10.14.0",
     "globals": "17.15.1",
-    "postcss": "8.5.35",
-    "prettier": "3.3.2",
-    "prettier-plugin-tailwindcss": "0.6.9",
-    "tailwindcss": "3.4.19",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "tailwindcss": "4.3.5",
     "typescript": "5.3.3",
     "vite": "8.4.6"
   }

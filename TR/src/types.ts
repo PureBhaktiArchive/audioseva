@@ -15,15 +15,7 @@ declare global {
 
   type Status = 'Given' | 'Done' | 'Drop';
   type Stage =
-    | 'TRSC'
-    | 'FC1'
-    | 'TTV'
-    | 'DCRT'
-    | 'VRBT'
-    | 'LANG'
-    | 'FC2'
-    | 'PR'
-    | 'FINAL';
+    'TRSC' | 'FC1' | 'TTV' | 'DCRT' | 'VRBT' | 'LANG' | 'FC2' | 'PR' | 'FINAL';
 
   type Unit = {
     duration: number;
