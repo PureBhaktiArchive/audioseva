@@ -13,7 +13,7 @@
   "main": "lib/index.js",
   "dependencies": {
     "@directus/sdk": "28.0.0",
-    "@google-cloud/pubsub": "4.11.0",
+    "@google-cloud/pubsub": "6.5.2",
     "email-templates": "13.0.1",
     "express": "4.22.3",
     "firebase-admin": "13.10.0",
