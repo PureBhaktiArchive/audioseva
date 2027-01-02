@@ -2,17 +2,16 @@
  * sri sri guru gauranga jayatah
  */
 
-import * as admin from 'firebase-admin';
+import { getDatabase } from 'firebase-admin/database';
 import _ = require('lodash');
 
 export const moveSubmissions = async () => {
   const existingSubmissions = (
-    await admin.database().ref('/submissions/SQR').once('value')
+    await getDatabase().ref('/submissions/SQR').once('value')
   ).val();
 
   await Promise.all([
-    admin
-      .database()
+    getDatabase()
       .ref('/SQR/submissions/drafts')
       .set(
         _(existingSubmissions as object)
@@ -20,8 +19,7 @@ export const moveSubmissions = async () => {
           .omitBy(_.isEmpty)
           .value()
       ),
-    admin
-      .database()
+    getDatabase()
       .ref('/SQR/submissions/final')
       .set(
         _(existingSubmissions)
@@ -34,8 +32,8 @@ export const moveSubmissions = async () => {
 
 export const moveAllotments = async () => {
   const existing = (
-    await admin.database().ref('/allotments/SQR').once('value')
+    await getDatabase().ref('/allotments/SQR').once('value')
   ).val();
 
-  await admin.database().ref('/SQR/allotments').set(existing);
+  await getDatabase().ref('/SQR/allotments').set(existing);
 };

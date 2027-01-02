@@ -1,7 +1,11 @@
 import * as functions from 'firebase-functions/v1';
 import { DateTime } from 'luxon';
 import Email = require('email-templates');
-import admin = require('firebase-admin');
+import {
+  DataSnapshot,
+  ServerValue,
+  getDatabase,
+} from 'firebase-admin/database';
 import {
   emailSenderName,
   emailSenderAddress,
@@ -23,9 +27,7 @@ const getEmail = () =>
     transport: emailConnection.value(),
   }));
 
-async function sendNotificationEmailSnapshot(
-  snapshot: admin.database.DataSnapshot
-) {
+async function sendNotificationEmailSnapshot(snapshot: DataSnapshot) {
   const data = snapshot.val();
 
   if (data.sentTimestamp) return;
@@ -61,7 +63,7 @@ async function sendNotificationEmailSnapshot(
   });
 
   await snapshot.ref.update({
-    sentTimestamp: admin.database.ServerValue.TIMESTAMP,
+    sentTimestamp: ServerValue.TIMESTAMP,
   });
 }
 
@@ -78,8 +80,7 @@ export const retryFailedEmails = functions
   // firebase-functions v1 typings accept only string
   .timeZone(coordinatorTimezone as unknown as string)
   .onRun(async () => {
-    const failedNotifications = await admin
-      .database()
+    const failedNotifications = await getDatabase()
       .ref('/email/notifications/')
       .orderByChild('sentTimestamp')
       .equalTo(null)

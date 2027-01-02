@@ -19,7 +19,9 @@ import { authorize } from '../auth';
 import { TasksRepository } from './TasksRepository';
 import express = require('express');
 import _ = require('lodash');
-import admin = require('firebase-admin');
+import { getAuth } from 'firebase-admin/auth';
+import { ServerValue, getDatabase } from 'firebase-admin/database';
+import { getStorage } from 'firebase-admin/storage';
 
 export const processAllotment = functions
   .runWith({ maxInstances: 1, timeoutSeconds: 120 })
@@ -64,17 +66,16 @@ export const processAllotment = functions
           id,
           assignee,
           status: AllotmentStatus.Given,
-          timestampGiven: admin.database.ServerValue.TIMESTAMP as number,
+          timestampGiven: ServerValue.TIMESTAMP as number,
           versions: null, // Removing old versions
         }))
       );
 
       // Notify the assignee
-      await admin
-        .database()
+      await getDatabase()
         .ref(`/email/notifications`)
         .push({
-          timestamp: admin.database.ServerValue.TIMESTAMP,
+          timestamp: ServerValue.TIMESTAMP,
           template: 'track-editing/allotment',
           to: assignee.emailAddress,
           bcc: trackEditingCoordinatorEmailAddress.value(),
@@ -131,8 +132,7 @@ export const processUpload = functions
         `Unsetting content disposition. Current value: `,
         object.contentDisposition
       );
-      await admin
-        .storage()
+      await getStorage()
         .bucket(object.bucket)
         .file(object.name)
         .setMetadata({ contentDisposition: null });
@@ -142,7 +142,7 @@ export const processUpload = functions
     const uid = object.name.split('/').shift();
     const taskId = path.basename(object.name, path.extname(object.name));
 
-    const user = await admin.auth().getUser(uid);
+    const user = await getAuth().getUser(uid);
     console.info(`Processing upload of ${taskId} by ${user.email}.`);
 
     const repository = new TasksRepository();
@@ -189,8 +189,8 @@ export const processUpload = functions
       warnings.push('Task is already Done.');
 
     // Notify the coordinator
-    await admin.database().ref(`/email/notifications`).push({
-      timestamp: admin.database.ServerValue.TIMESTAMP,
+    await getDatabase().ref(`/email/notifications`).push({
+      timestamp: ServerValue.TIMESTAMP,
       template: 'track-editing/upload',
       to: trackEditingCoordinatorEmailAddress.value(),
       replyTo: task.assignee.emailAddress,
@@ -224,8 +224,7 @@ export const processResolution = functions
     if (resolution.isApproved) {
       const version = task.versions[versionKey];
       const file = version.file // Explicit file reference takes precedence
-        ? admin
-            .storage()
+        ? getStorage()
             .bucket(version.file.bucket)
             .file(version.file.name, { generation: version.file.generation })
         : // Otherwise resorting to the uploaded file path
@@ -241,12 +240,12 @@ export const processResolution = functions
       await repository.save({
         id: taskId,
         status: AllotmentStatus.Done,
-        timestampDone: admin.database.ServerValue.TIMESTAMP as number,
+        timestampDone: ServerValue.TIMESTAMP as number,
       });
     } else {
       await repository.saveToSpreadsheet([task]);
-      await admin.database().ref(`/email/notifications`).push({
-        timestamp: admin.database.ServerValue.TIMESTAMP,
+      await getDatabase().ref(`/email/notifications`).push({
+        timestamp: ServerValue.TIMESTAMP,
         template: 'track-editing/feedback',
         to: task.assignee.emailAddress,
         bcc: trackEditingCoordinatorEmailAddress.value(),
@@ -308,8 +307,7 @@ export const download = functions.https.onRequest(
       }
 
       const file = version.file // Explicit file reference takes precedence
-        ? admin
-            .storage()
+        ? getStorage()
             .bucket(version.file.bucket)
             .file(version.file.name, { generation: version.file.generation })
         : // Otherwise resorting to the uploaded file path

@@ -14,7 +14,7 @@ import { ChunkRow } from './ChunkRow';
 import { TaskValidator } from './TaskValidator';
 import { TrackEditingAllotmentRow } from './TrackEditingAllotmentRow';
 import { TrackEditingTask } from './TrackEditingTask';
-import admin = require('firebase-admin');
+import { getDatabase } from 'firebase-admin/database';
 import _ = require('lodash');
 
 export class TasksRepository extends AbstractRepository<
@@ -28,7 +28,7 @@ export class TasksRepository extends AbstractRepository<
       trackEditingSpreadsheetId.value(),
       'id',
       'Task ID',
-      admin.database().ref(`/TE`).child(`tasks`)
+      getDatabase().ref(`/TE`).child(`tasks`)
     );
   }
 

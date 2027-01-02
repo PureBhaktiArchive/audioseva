@@ -4,7 +4,7 @@
 
 import functions = require('firebase-functions/v1');
 import { StorageManager } from '../StorageManager';
-import admin = require('firebase-admin');
+import { getStorage } from 'firebase-admin/storage';
 
 // firebase-functions v1 does not support parameter expressions in
 // storage.bucket(); replace with a parameter when migrating to v2.
@@ -12,10 +12,7 @@ export const arrangeUploadedFile = functions.storage
   .bucket('se.uploads.audioseva.com')
   .object()
   .onFinalize(async (object) => {
-    const uploadedFile = admin
-      .storage()
-      .bucket(object.bucket)
-      .file(object.name);
+    const uploadedFile = getStorage().bucket(object.bucket).file(object.name);
 
     const destinationFile = StorageManager.getDestinationFileForRestoredUpload(
       object.name

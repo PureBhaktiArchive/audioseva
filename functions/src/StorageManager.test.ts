@@ -9,9 +9,8 @@ jest.mock('./params', () => ({
   projectDomain: { value: () => 'test' },
 }));
 
-jest.mock('firebase-admin', () => ({
-  initializeApp: jest.fn(),
-  storage: jest.fn(() => new MockStorage()),
+jest.mock('firebase-admin/storage', () => ({
+  getStorage: jest.fn(() => new MockStorage()),
 }));
 
 describe('Candidates', () => {

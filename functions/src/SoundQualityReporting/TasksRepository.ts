@@ -8,7 +8,7 @@ import { ReportingAllotmentRow } from '../ReportingAllotmentRow';
 import { ReportingTask } from '../ReportingTask';
 import { SpareFile } from './SpareFile';
 import { soundQualityReportingSpreadsheetId } from '../params';
-import admin = require('firebase-admin');
+import { getDatabase } from 'firebase-admin/database';
 import _ = require('lodash');
 
 export class TasksRepository extends AbstractRepository<
@@ -22,7 +22,7 @@ export class TasksRepository extends AbstractRepository<
       soundQualityReportingSpreadsheetId.value(),
       'fileName',
       'File Name',
-      admin.database().ref(`/SQR`).child(`allotments`)
+      getDatabase().ref(`/SQR`).child(`allotments`)
     );
   }
 

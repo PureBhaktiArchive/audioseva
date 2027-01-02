@@ -2,7 +2,7 @@
  * sri sri guru gauranga jayatah
  */
 
-import * as admin from 'firebase-admin';
+import { getDatabase } from 'firebase-admin/database';
 import * as functions from 'firebase-functions/v1';
 import { globSync } from 'glob';
 import _ = require('lodash');
@@ -16,7 +16,7 @@ export const applyMigrations = functions.pubsub
       cwd: __dirname,
     });
 
-    const migrationsRef = admin.database().ref('/schema/migrations/');
+    const migrationsRef = getDatabase().ref('/schema/migrations/');
 
     const completedMigrations = _((await migrationsRef.once('value')).val())
       .pickBy()

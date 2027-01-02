@@ -25,7 +25,7 @@ import { modificationTime } from '../modification-time';
 import pMap from 'p-map';
 import functions = require('firebase-functions/v1');
 import express = require('express');
-import admin = require('firebase-admin');
+import { getStorage } from 'firebase-admin/storage';
 import _ = require('lodash');
 import { coordinatorTimezone, trackEditingSpreadsheetId } from '../params';
 
@@ -193,7 +193,7 @@ export const extractDuration = functions
   .onPublish(async (message) => {
     const { bucket, name, generation } = message.json as StorageFileReference;
 
-    const file = admin.storage().bucket(bucket).file(name, { generation });
+    const file = getStorage().bucket(bucket).file(name, { generation });
 
     // Getting file metadata for `metadata.id` to work. Since some update, metadata doesn't get retrieved on `download`.
     await file.getMetadata();

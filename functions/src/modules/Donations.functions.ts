@@ -1,7 +1,7 @@
 /*
  * sri sri guru gauranga jayatah
  */
-import * as admin from 'firebase-admin';
+import { ServerValue, getDatabase } from 'firebase-admin/database';
 import * as functions from 'firebase-functions/v1';
 import { Spreadsheet } from '../Spreadsheet';
 import {
@@ -33,8 +33,8 @@ export const processDonations = functions.database
       },
     ]);
 
-    return admin.database().ref(`/email/notifications`).push({
-      timestamp: admin.database.ServerValue.TIMESTAMP,
+    return getDatabase().ref(`/email/notifications`).push({
+      timestamp: ServerValue.TIMESTAMP,
       to: donation.donor.emailAddress,
       bcc: donationsContactEmailAddress.value(),
       replyTo: donationsContactEmailAddress.value(),

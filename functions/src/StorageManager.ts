@@ -2,10 +2,9 @@
  * sri sri guru gauranga jayatah
  */
 
-import { Storage } from 'firebase-admin/storage';
+import { Storage, getStorage } from 'firebase-admin/storage';
 import { modificationTime } from './modification-time';
 import { projectDomain } from './params';
-import admin = require('firebase-admin');
 import path = require('path');
 import _ = require('lodash');
 
@@ -38,7 +37,7 @@ export class StorageManager {
   }
 
   static getBucket(bucketName: BucketName) {
-    return admin.storage().bucket(this.getFullBucketName(bucketName));
+    return getStorage().bucket(this.getFullBucketName(bucketName));
   }
 
   /**
