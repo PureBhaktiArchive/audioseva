@@ -12,7 +12,7 @@
   },
   "main": "lib/index.js",
   "dependencies": {
-    "@directus/sdk": "13.0.2",
+    "@directus/sdk": "28.0.0",
     "@google-cloud/pubsub": "4.11.0",
     "email-templates": "12.0.3",
     "express": "4.22.3",
