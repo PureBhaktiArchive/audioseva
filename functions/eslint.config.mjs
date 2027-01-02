@@ -13,7 +13,7 @@ export default [
       globals: {
         ...globals.node,
       },
-      ecmaVersion: 5,
+      ecmaVersion: 2022,
       sourceType: 'module',
     },
 
