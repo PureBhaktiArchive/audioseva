@@ -107,6 +107,16 @@ test('donation receipt form writes the submitted receipt to RTDB', async ({
 
   await expect(page.getByText('Submission successful')).toBeVisible();
 
+  await expect(page.getByLabel('Amount')).toHaveValue('');
+  await expect(page.getByLabel('Name')).toHaveValue('');
+  await expect(page.getByLabel('Email Address')).toHaveValue('');
+  await expect(page.getByText('Required', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Required email', { exact: true })).toHaveCount(
+    0
+  );
+  await expect(page.getByText('Numbers only', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.v-input--error, .v-field--error')).toHaveCount(0);
+
   const response = await page.request.get(
     `http://127.0.0.1:9000/donations/cash.json?ns=${databaseNamespace}`,
     { headers: { Authorization: 'Bearer owner' } }
