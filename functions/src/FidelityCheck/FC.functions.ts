@@ -22,7 +22,7 @@ import {
 } from './FidelityCheckRecord';
 import { FidelityCheckRow } from './FidelityCheckRow';
 import { FidelityCheckValidator } from './FidelityCheckValidator';
-import pMap = require('p-map');
+import pMap from 'p-map';
 
 /**
  * Returns the end of day if the input date is a start of day.
