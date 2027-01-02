@@ -2,16 +2,15 @@
  * sri sri guru gauranga jayatah
  */
 
-import * as admin from 'firebase-admin';
+import { getDatabase } from 'firebase-admin/database';
 import _ = require('lodash');
 
 export const copyCompletedSubmissionsToMigratedBranch = async () => {
   const existingSubmissions = (
-    await admin.database().ref('/submissions/SQR').once('value')
+    await getDatabase().ref('/submissions/SQR').once('value')
   ).val();
 
-  await admin
-    .database()
+  await getDatabase()
     .ref('/SQR/submissions/migrated')
     .set(
       _(existingSubmissions as object)

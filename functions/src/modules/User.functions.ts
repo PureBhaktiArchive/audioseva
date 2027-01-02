@@ -1,7 +1,8 @@
 /*
  * sri sri guru gauranga jayatah
  */
-import * as admin from 'firebase-admin';
+import { getAuth } from 'firebase-admin/auth';
+import { ServerValue, getDatabase } from 'firebase-admin/database';
 import * as functions from 'firebase-functions/v1';
 import { DateTimeConverter } from '../DateTimeConverter';
 import { Spreadsheet } from '../Spreadsheet';
@@ -88,7 +89,7 @@ export const importUserRegistrationData = functions.https.onCall(
 
     await Promise.all(
       readyForDatabaseUpdate.map(async (spreadsheetRecord) => {
-        const usersRef = admin.database().ref('/users');
+        const usersRef = getDatabase().ref('/users');
         const snapshot = await usersRef
           .orderByChild('emailAddress')
           .equalTo(spreadsheetRecord['emailAddress'])
@@ -114,8 +115,7 @@ export const restructureRegistrationData = functions.database
   .onCreate(async (snapshot) => {
     const webform = snapshot.val();
 
-    const oldUser = await admin
-      .database()
+    const oldUser = await getDatabase()
       .ref('/users/')
       .orderByChild('/emailAddress')
       .equalTo(webform.email_address as string)
@@ -162,7 +162,7 @@ export const restructureRegistrationData = functions.database
       }, {}),
     };
 
-    await admin.database().ref(`/users/`).push(newUser);
+    await getDatabase().ref(`/users/`).push(newUser);
 
     return true;
   });
@@ -170,7 +170,7 @@ export const restructureRegistrationData = functions.database
 export const updateUserClaims = functions.database
   .ref('/users/{uid}/roles')
   .onWrite(async (change, { params: { uid } }) => {
-    const user = await admin.auth().getUser(uid);
+    const user = await getAuth().getUser(uid);
 
     if (!user) {
       console.warn(`User ${uid} does not exist.`);
@@ -178,21 +178,21 @@ export const updateUserClaims = functions.database
     }
 
     console.info(`Setting claims for ${user.email}:`, change.after.val());
-    await admin
-      .auth()
-      .setCustomUserClaims(user.uid, { roles: change.after.val() });
+    await getAuth().setCustomUserClaims(user.uid, {
+      roles: change.after.val(),
+    });
 
     /// Triggering refresh on the client.
     await change.after.ref.parent
       .child('refreshTime')
-      .set(admin.database.ServerValue.TIMESTAMP);
+      .set(ServerValue.TIMESTAMP);
   });
 
 export const addNewUserToDatabase = functions.auth
   .user()
   .onCreate(async (event) => {
     console.info(`User ${event.displayName} (${event.email}) is created.`);
-    await admin.database().ref(`/users`).child(event.uid).set({
+    await getDatabase().ref(`/users`).child(event.uid).set({
       emailAddress: event.email,
     });
   });

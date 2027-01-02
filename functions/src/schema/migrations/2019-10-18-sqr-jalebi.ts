@@ -3,14 +3,11 @@
  */
 
 import _ = require('lodash');
-import admin = require('firebase-admin');
+import { getDatabase } from 'firebase-admin/database';
 
 export const untangleJalebi = async () => {
   const data = (
-    await admin
-      .database()
-      .ref('/schema/data/2019-10-18-sqr-jalebi')
-      .once('value')
+    await getDatabase().ref('/schema/data/2019-10-18-sqr-jalebi').once('value')
   ).val();
 
   const updates = _.chain(data)
@@ -19,5 +16,5 @@ export const untangleJalebi = async () => {
     )
     .fromPairs()
     .value();
-  await admin.database().ref('/SQR/allotments').update(updates);
+  await getDatabase().ref('/SQR/allotments').update(updates);
 };

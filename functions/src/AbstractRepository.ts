@@ -2,7 +2,7 @@
  * sri sri guru gauranga jayatah
  */
 
-import { database } from 'firebase-admin';
+import { Reference } from 'firebase-admin/database';
 import { DateTime } from 'luxon';
 import { Allotment, AllotmentStatus, allotmentValidator } from './Allotment';
 import { AllotmentRow } from './AllotmentRow';
@@ -24,7 +24,7 @@ export abstract class AbstractRepository<
     private readonly spreadsheetId: string,
     private readonly idPropertyName: TId,
     private readonly idColumnName: TIdColumn,
-    protected readonly allotmentsRef: database.Reference
+    protected readonly allotmentsRef: Reference
   ) {}
 
   private _allotmentsSheet: Spreadsheet<TRow>;

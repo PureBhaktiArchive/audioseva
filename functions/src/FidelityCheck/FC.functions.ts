@@ -2,7 +2,7 @@
  * sri sri guru gauranga jayatah
  */
 
-import { database } from 'firebase-admin';
+import { getDatabase } from 'firebase-admin/database';
 import * as functions from 'firebase-functions/v1';
 import { map, pipe } from 'iter-ops';
 import { DateTime } from 'luxon';
@@ -45,7 +45,7 @@ export const importRecords = functions
     /// Getting spreadsheet rows and database snapshot and files listings in parallel
     const [rows, snapshot, metadataCacheSnapshot] = await Promise.all([
       sheet.getRows(),
-      database().ref('/FC/records').once('value'),
+      getDatabase().ref('/FC/records').once('value'),
       getMetadataCacheRef().once('value'),
     ]);
 

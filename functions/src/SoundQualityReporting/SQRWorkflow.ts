@@ -2,7 +2,7 @@
  * sri sri guru gauranga jayatah
  */
 
-import * as admin from 'firebase-admin';
+import { ServerValue, getDatabase } from 'firebase-admin/database';
 import * as functions from 'firebase-functions/v1';
 import { DateTime } from 'luxon';
 import { v4 as uuidv4 } from 'uuid';
@@ -85,18 +85,17 @@ export class SQRWorkflow {
       ...fileNames.map((fileName) => ({
         fileName,
         status: AllotmentStatus.Given,
-        timestampGiven: admin.database.ServerValue.TIMESTAMP as number,
+        timestampGiven: ServerValue.TIMESTAMP as number,
         assignee,
         token: uuidv4(),
       }))
     );
 
     /// Send the allotment email
-    await admin
-      .database()
+    await getDatabase()
       .ref(`/email/notifications`)
       .push({
-        timestamp: admin.database.ServerValue.TIMESTAMP,
+        timestamp: ServerValue.TIMESTAMP,
         template: 'sqr/allotment',
         to: assignee.emailAddress,
         bcc: coordinatorEmailAddress.value(),
@@ -140,8 +139,7 @@ export class SQRWorkflow {
     // Saving the author into submission
     submission.author = task.assignee;
 
-    const finalSubmissionsRef = admin
-      .database()
+    const finalSubmissionsRef = getDatabase()
       .ref(`/SQR`)
       .child(`submissions`)
       .child(`final`);
@@ -208,11 +206,10 @@ export class SQRWorkflow {
       warnings.push('This is the first submission by this devotee!');
 
     console.log('Current Set:', currentSet);
-    await admin
-      .database()
+    await getDatabase()
       .ref(`/email/notifications`)
       .push({
-        timestamp: admin.database.ServerValue.TIMESTAMP,
+        timestamp: ServerValue.TIMESTAMP,
         template: 'sqr/submission',
         to: coordinatorEmailAddress.value(),
         replyTo: task.assignee.emailAddress,
@@ -275,11 +272,10 @@ export class SQRWorkflow {
     if (_(currentSet).every((item) => item.status !== AllotmentStatus.Given))
       warnings.push("It's time to allot!");
 
-    await admin
-      .database()
+    await getDatabase()
       .ref(`/email/notifications`)
       .push({
-        timestamp: admin.database.ServerValue.TIMESTAMP,
+        timestamp: ServerValue.TIMESTAMP,
         template: 'sqr/cancellation',
         to: coordinatorEmailAddress.value(),
         replyTo: task.assignee.emailAddress,
