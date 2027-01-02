@@ -11,7 +11,10 @@
     "sourceMap": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "target": "ES2022"
+    "target": "ES2022",
+    // Skip type-checking in tests to keep memory usage reasonable.
+    // Type checking is done by tsc in the build step.
+    "isolatedModules": true
   },
   "compileOnSave": true,
   "include": ["src"]
