@@ -30,7 +30,7 @@ jobs:
           SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
 
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v6.4.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 'lts/*'
           check-latest: true
