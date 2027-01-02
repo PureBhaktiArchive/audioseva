@@ -26,7 +26,7 @@
     "lodash": "4.18.1",
     "luxon": "3.7.2",
     "multi-integer-range": "6.1.0",
-    "p-map": "4.0.0",
+    "p-map": "7.1.2",
     "pug": "3.0.4",
     "recursive-diff": "1.0.9",
     "uuid": "14.0.3"
