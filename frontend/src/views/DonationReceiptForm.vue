@@ -3,7 +3,12 @@
     <div class="px-1 pb-3">
       <h2>{{ pageTitle }}</h2>
     </div>
-    <v-form ref="form" @submit.prevent="submitForm">
+    <!-- Programmatic clearing after submit must not trigger input validation. -->
+    <v-form
+      ref="form"
+      validate-on="invalid-input lazy"
+      @submit.prevent="submitForm"
+    >
       <v-row>
         <!-- Date -->
         <v-col
