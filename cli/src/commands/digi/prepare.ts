@@ -3,7 +3,7 @@
  */
 
 import * as async from 'async';
-import ffmpeg, { FfprobeData } from 'fluent-ffmpeg';
+import { spawn } from 'child_process';
 import fs from 'fs';
 import getAudioDurationInSeconds from 'get-audio-duration';
 import { glob } from 'glob';
@@ -11,13 +11,43 @@ import _ from 'lodash';
 import ora from 'ora';
 import os from 'os';
 import path from 'path';
-import util from 'util';
 import { Argv } from 'yargs';
 import { DigitalRecordingRow } from '../../DigitalRecordingRow';
 import { Spreadsheet } from '../../Spreadsheet';
 import { groupBy } from '../../array';
 
-const ffprobe = util.promisify<string, FfprobeData>(ffmpeg.ffprobe);
+const runProcess = (command: string, args: string[]) =>
+  new Promise<string>((resolve, reject) => {
+    const child = spawn(command, args);
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.on('error', reject);
+    child.on('close', (code) =>
+      code === 0
+        ? resolve(stdout)
+        : reject(new Error(`${command} exited with code ${code}: ${stderr}`))
+    );
+  });
+
+const getBitRate = async (filePath: string) => {
+  const output = await runProcess('ffprobe', [
+    '-v',
+    'error',
+    '-show_entries',
+    'format=bit_rate',
+    '-of',
+    'json',
+    filePath,
+  ]);
+  const { format } = JSON.parse(output) as { format: { bit_rate: string } };
+  return Number(format.bit_rate);
+};
 
 export const desc =
   'Convert and rename local files according to the codes in the spreadsheet';
@@ -90,16 +120,21 @@ export const handler = async ({
   );
 
   const conversionQueue = async.queue<ConversionTask>((task, callback) => {
-    ffprobe(task.source)
-      .then(({ format }) =>
-        ffmpeg(task.source)
-          .withAudioCodec('libmp3lame')
-          .withAudioBitrate(Math.max(format.bit_rate / 1000, 64))
-          .output(task.destination)
-          .on('error', callback)
-          .on('end', () => callback(null))
-          .run()
+    getBitRate(task.source)
+      .then((bitRate) =>
+        runProcess('ffmpeg', [
+          '-hide_banner',
+          '-nostats',
+          '-i',
+          task.source,
+          '-acodec',
+          'libmp3lame',
+          '-b:a',
+          `${Math.max(bitRate / 1000, 64)}k`,
+          task.destination,
+        ])
       )
+      .then(() => callback(null))
       .catch(callback);
   }, os.cpus().length);
   conversionQueue.error((e, task) => {
