@@ -48,7 +48,7 @@
     "eslint-config-prettier": "10.3.0",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-vue": "10.14.0",
-    "firebase-tools": "15.38.1",
+    "firebase-tools": "16.0.1",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
     "prettier": "3.10.2",
