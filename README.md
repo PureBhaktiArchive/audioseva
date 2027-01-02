@@ -1,5 +1,10 @@
 # Development
 
+## Prerequisites
+
+- Node.js LTS.
+- Java 25 (for example, Eclipse Temurin 25) for the Firebase emulators used by the frontend end-to-end tests (`npm run test:e2e`).
+
 ## Frontend
 
 When hosted on Firebase Hosting, all Firebase configuration will be automatically obtained from the Hosting.
