@@ -45,6 +45,12 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ matrix.project }}/package-lock.json
 
+      - uses: actions/setup-java@v6
+        if: matrix.project == 'frontend'
+        with:
+          distribution: temurin
+          java-version: '25'
+
       - run: npm ci
       # prettier should be called after installing dependencies so that proper version be picked
       - run: npx prettier --check .
