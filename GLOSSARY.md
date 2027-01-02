@@ -1,21 +1,19 @@
 # AudioSeva
 
-AudioSeva is the volunteer-driven production pipeline for the lecture archive. A raw
+AudioSeva is the volunteer-driven production pipeline for the lecture archive: a raw
 recording is first reviewed through Content Reporting and Sound Quality Reporting;
-at Track Editing it is cut into tasks, each receiving its Task ID, and the tasks
-then pass through mandatory Sound Engineering to Fidelity Check and Finalization;
-Transcription runs as a separate stream. This repository covers production and its
-integration with the public archive: the archive itself is a separate system, and
-publication is the integration point.
-
-Sound Engineering usually follows Track Editing, but in some cases it is performed
-on the Source Files before that stage.
+at Track Editing it is cut into tasks, each receiving its Task ID; the tasks then
+pass through mandatory Sound Engineering — which usually follows Track Editing, but
+in some cases is performed on the Source Files before that stage — to Fidelity Check
+and Finalization; Transcription runs as a separate stream. This repository covers
+production and its integration with the public archive: the archive itself is a
+separate system, and publication is the integration point.
 
 ## Language
 
 **Task ID**:
 The identifier of a sound file task, assigned at the Track Editing stage and
-carried unchanged through Sound Engineering, Fidelity Check, and publication.
+carried unchanged through Sound Engineering, **Fidelity Check**, and **Publication**.
 It is also the base name of the track-edited file.
 _Avoid_: file ID, task number
 
@@ -40,8 +38,8 @@ _Avoid_: approval
 
 **Content Details**:
 The descriptive attributes of the eventual **Audio Record** — title, topics,
-date, location, category, languages, and related fields. They are filled in
-during production, verified at **Fidelity Check**, and locked by **Finalization**.
+date, location, category, languages, and related fields — verified at
+**Fidelity Check** and locked by **Finalization**.
 
 **Replacement**:
 The act of superseding one task with another, recorded against the old task's
@@ -50,9 +48,9 @@ archive: the old record redirects to the new one.
 _Avoid_: substitution, duplicate
 
 **Publication**:
-The process that turns finalized tasks into the public archive: it assigns
-**Archive ID**s, stores the **Final File**, produces the **Public File**, and
-writes the **Audio Record**s into the archive's CMS.
+The process of turning finalized tasks into the public archive: assigning
+**Archive ID**s, storing the **Final File**, producing the **Public File**, and
+writing the **Audio Record**s into the archive's CMS.
 
 **Audio Record**:
 The final product of the pipeline: a lecture's record in the archive's CMS. It is

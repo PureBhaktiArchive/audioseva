@@ -11,10 +11,11 @@ if (typeof (row['Topics Ready'] || false) !== 'boolean')
   return 'Topics Ready must be ticked';
 ```
 
-`Topics Ready` is normalized to a boolean earlier in the same run, so the
-condition never fires: since #860 replaced the old "Fidelity Checked without
-topics" column with this check, finalization does not actually require
-Topics Ready to be ticked.
+`Topics Ready` is coerced with `row[key] = row[key] || false` earlier in the same
+run, so for genuine checkbox values (a boolean or empty) the condition never
+fires; it could only trigger on a truthy non-boolean value. Since #860 replaced
+the old "Fidelity Checked without topics" column with this check, finalization
+does not actually require Topics Ready to be ticked.
 
 To be clarified with the customer:
 
